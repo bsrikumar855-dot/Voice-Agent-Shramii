@@ -28,9 +28,11 @@ class ScriptedModel:
     def __init__(self, *replies):
         self.replies = list(replies)
         self.calls = 0
+        self.prompts = []
 
     def invoke(self, messages):
         self.calls += 1
+        self.prompts.append("\n".join(str(message.content) for message in messages))
         item = self.replies.pop(0)
         if isinstance(item, Exception):
             raise item

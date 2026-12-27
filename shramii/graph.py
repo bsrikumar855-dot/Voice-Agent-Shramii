@@ -1,6 +1,7 @@
-"""The call as a LangGraph: calling agent, detail agent, decision agent, commit.
+"""The call as a LangGraph: calling agent, detail agent, decision agent, commit, human review.
 
-Only wait_for_reply calls interrupt(), and it writes nothing. Only commit writes.
+Only wait_for_reply and await_human call interrupt(), and neither writes. Only the commit
+nodes write, through BookingStore.commit_event.
 """
 
 from typing import TypedDict
@@ -8,21 +9,8 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
-from shramii import extraction, guardrails, mongo
-from shramii.decision import current_slot, decide
-
-MENU = "Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule."
-ASK_DETAILS = "Thank you. What is the problem, what is nearby, and what time suits you?"
-ON_HOLD = {
-    "en": "I have put this visit on hold. A person will check it.",
-    "hinglish": "Maine yeh visit hold par rakhi hai. Hamari team isko check karegi.",
-    "hi": "मैंने यह विज़िट होल्ड पर रखी है। हमारी टीम इसे देखेगी।",
-}
-CONFIRMED = {
-    "en": "Your visit is confirmed for {time} tomorrow.",
-    "hinglish": "Aapki visit kal {time} baje ke liye confirm ho gayi hai.",
-    "hi": "आपकी विज़िट कल {time} बजे के लिए पक्की हो गई है।",
-}
+from shramii import extraction, guardrails, handoffs, mongo, rag, replies
+from shramii.decision import current_slot, decide, merge_reply
 
 
 class CallState(TypedDict, total=False):
@@ -31,24 +19,32 @@ class CallState(TypedDict, total=False):
     thread_id: str
     trace_id: str | None
     turn: int
+    language: str
     key: str | None
-    say: str             # what the agent says next
-    heard: str           # what the agent had said when the customer replied
-    event: dict          # {event_id, kind, value}
+    say: str                  # what the agent says next
+    heard: str                # what the agent had said when the customer replied
+    pending: str | None       # the question left open; None ends the call
+    offered: list             # windows offered in the last reply
+    counts: dict              # what has already been asked once
+    event: dict               # {event_id, kind, value}
     flags: dict
-    reply: dict | None   # the validated CustomerReply
+    reply: dict | None        # the validated CustomerReply for this turn
     details: dict
+    time: dict                # requested_window, time_phrase, other_day across turns
+    faq: dict
+    status: str
     address_on_file: bool
     decision: dict
-    node: str            # which agent decided, for the log
+    outcome: dict             # what the commit actually did
 
 
 def build_graph(store, model, mongo_db, checkpointer):
     def calling_agent(state: CallState):
         visit = store.visit(state["visit_id"])
         if visit["do_not_call"]:
-            return {"say": "", "decision": {"action": "suppressed"}}
-        return {"say": MENU, "turn": 0, "details": {}, "address_on_file": bool(visit["address"])}
+            return {"say": "", "pending": None}
+        return {"say": replies.MENU, "pending": "menu", "turn": 0, "details": {}, "time": {}, "counts": {},
+                "offered": [], "language": visit["language"], "address_on_file": bool(visit["address"])}
 
     def wait_for_reply(state: CallState):
         event = interrupt({"say": state["say"]})
@@ -56,80 +52,81 @@ def build_graph(store, model, mongo_db, checkpointer):
 
     def check_flags(state: CallState):
         event = state["event"]
-        flags = guardrails.check(event["value"]) if event["kind"] == "text" else {"urgent": False, "opt_out": False}
-        return {"flags": flags, "reply": None}
-
-    def acknowledge_key(state: CallState):
-        """Calling agent: key 1 is acknowledged and leads to the detail questions."""
-        decision = {"action": "ask_details", "reason_code": "key_1",
-                    "reason": f"{state['visit_id']} pressed 1; ask for details.",
-                    "priority": "normal", "blocks_visit": False}
-        return {"key": "1", "decision": decision, "say": ASK_DETAILS, "node": "calling_agent"}
+        flags = guardrails.check(event["value"]) if event["kind"] == "text" else {}
+        return {"flags": flags, "reply": None, "faq": {}}
 
     def detail_agent(state: CallState):
-        reply = extraction.extract(model, state["event"]["value"]).model_dump()
-        details = dict(state["details"])
-        details.update({k: reply[k] for k in ("appliance", "problem", "landmark") if reply[k]})
-        return {"reply": reply, "details": details}
+        visit = store.visit(state["visit_id"])
+        slot = current_slot(state["visit_id"], store.slots(visit["service_date"]))
+        reply = extraction.extract(
+            model, state["event"]["value"], heard=state["heard"],
+            booked=slot and slot["window_start"], offered=state.get("offered"),
+        ).model_dump()
+        details, time = merge_reply(state["details"], state["time"], reply)
+        update = {"reply": reply, "details": details, "time": time, "language": reply["language"]}
+        if reply["question"]:
+            try:
+                update["faq"] = {"answer": rag.lookup(reply["question"], reply["language"])}
+            except Exception:  # SPEC section 11: keep the booking, open a non-blocking ticket
+                update["faq"] = {"failed": True}
+        return update
 
     def decision_agent(state: CallState):
         visit = store.visit(state["visit_id"])
-        slots = store.slots(visit["service_date"])
-        decision = decide(state, slots)
-        language = (state.get("reply") or {}).get("language") or "en"
-        if decision.action == "confirm":
-            say = CONFIRMED[language].format(time=current_slot(state["visit_id"], slots)["window_start"])
-        else:
-            say = ON_HOLD[language]
-        return {"decision": decision.as_dict(), "say": say, "node": "decision_agent"}
+        decision = decide({**state, "status": visit["status"]}, store.slots(visit["service_date"]))
+        return {"decision": decision.as_dict()}
 
     def commit(state: CallState):
-        event, decision, reply = state["event"], state["decision"], state.get("reply")
-        visit = store.visit(state["visit_id"])
-        slot = current_slot(state["visit_id"], store.slots(visit["service_date"])) or {}
-        turn = {"order": state["turn"], "agent": state["heard"], "kind": event["kind"], "reply": event["value"],
-                "extracted": reply, "language": (reply or {}).get("language"), "agent_reply": state["say"]}
-        call_doc = {"thread_id": state["thread_id"], "visit_id": state["visit_id"],
-                    "attempt": state["attempt"], "event_id": event["event_id"], "turn": turn}
-        log_doc = {
-            "_id": event["event_id"], "visit_id": state["visit_id"], "thread_id": state["thread_id"],
-            **decision,
-            "route": "human" if decision["blocks_visit"] else state["node"],
-            "faq_entry": None, "trace_id": state.get("trace_id"),
-            "requested_slot": (reply or {}).get("requested_window"), "slots_offered": [],
-            "customer_choice": event["value"] if event["kind"] == "key" else (reply or {}).get("intent"),
-            "technician": slot.get("technician"), "waitlist_promoted": None,
-        }
-        store.commit_event(event["event_id"], state["visit_id"], decision, state["details"],
-                           [("calls", call_doc), ("decision_logs", log_doc)])
+        event, decision = state["event"], state["decision"]
+        outcome = store.commit_event(
+            event["event_id"], state["visit_id"], {**decision, "details": state["details"]},
+            {"thread_id": state["thread_id"], "attempt": state["attempt"], "turn": state["turn"],
+             "kind": event["kind"], "value": event["value"], "heard": state["heard"],
+             "reply": state.get("reply"), "language": state["language"], "node": "decision_agent",
+             "trace_id": state.get("trace_id"), "faq_answer": (state.get("faq") or {}).get("answer")},
+        )
         mongo.send_outbox(store.conn, mongo_db)
-        return {}
+        # Everything the customer hears next comes from what was committed.
+        update = {"outcome": outcome, "say": outcome["reply"], "pending": outcome["pending"],
+                  "offered": outcome["offered"], "counts": outcome["counts"] or {}, "key": outcome["key"]}
+        if decision.get("agreed_window"):  # "yes" to the one time offered
+            update["time"] = {**state["time"], "requested_window": decision["agreed_window"],
+                              "time_phrase": event["value"]}
+        return update
+
+    def await_human(state: CallState):
+        blocking = [t["handoff_id"] for t in state["outcome"]["tickets"] if t["blocks_visit"]]
+        return {"event": interrupt({"handoffs": blocking})}
+
+    def apply_resolution(state: CallState):
+        outcome = handoffs.apply(store, mongo_db, state["event"]["event_id"], state.get("trace_id"))
+        return {"outcome": outcome, "say": outcome["reply"]}
 
     def after_calling(state: CallState):
-        return END if state.get("decision", {}).get("action") == "suppressed" else "wait_for_reply"
+        return "wait_for_reply" if state["pending"] else END
 
     def after_flags(state: CallState):
-        event, flags = state["event"], state["flags"]
-        if flags["urgent"] or flags["opt_out"]:
-            return "decision_agent"  # rules already matched: never send this to the model
-        if event["kind"] == "key" and event["value"] == "1" and not state.get("key"):
-            return "acknowledge_key"
-        if event["kind"] == "text" and state.get("key") == "1":
-            return "detail_agent"
-        return "decision_agent"
+        flags = state["flags"]
+        if flags.get("urgent") or flags.get("opt_out") or state["event"]["kind"] != "text":
+            return "decision_agent"  # keys, silence and rule matches never reach the model
+        return "detail_agent"
 
     def after_commit(state: CallState):
-        return "wait_for_reply" if state["decision"]["action"] == "ask_details" else END
+        if any(t["blocks_visit"] for t in state["outcome"]["tickets"]):
+            return "await_human"
+        return "wait_for_reply" if state["pending"] else END
 
     graph = StateGraph(CallState)
-    for node in (calling_agent, wait_for_reply, check_flags, acknowledge_key, detail_agent, decision_agent, commit):
+    for node in (calling_agent, wait_for_reply, check_flags, detail_agent, decision_agent, commit,
+                 await_human, apply_resolution):
         graph.add_node(node.__name__, node)
     graph.add_edge(START, "calling_agent")
     graph.add_conditional_edges("calling_agent", after_calling, ["wait_for_reply", END])
     graph.add_edge("wait_for_reply", "check_flags")
-    graph.add_conditional_edges("check_flags", after_flags, ["acknowledge_key", "detail_agent", "decision_agent"])
-    graph.add_edge("acknowledge_key", "commit")
+    graph.add_conditional_edges("check_flags", after_flags, ["detail_agent", "decision_agent"])
     graph.add_edge("detail_agent", "decision_agent")
     graph.add_edge("decision_agent", "commit")
-    graph.add_conditional_edges("commit", after_commit, ["wait_for_reply", END])
+    graph.add_conditional_edges("commit", after_commit, ["wait_for_reply", "await_human", END])
+    graph.add_edge("await_human", "apply_resolution")
+    graph.add_edge("apply_resolution", END)
     return graph.compile(checkpointer=checkpointer)

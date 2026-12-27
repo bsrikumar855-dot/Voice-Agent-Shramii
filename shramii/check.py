@@ -50,7 +50,7 @@ def check_chat() -> tuple[str, str]:
     config.require("SARVAM_API_KEY")
     from shramii import extraction, llm
 
-    result = llm.chat_model(include_raw=True).invoke(extraction.PROMPT.invoke({"text": SAMPLE}).to_messages())
+    result = llm.chat_model(include_raw=True).invoke(extraction.messages_for(SAMPLE, booked="09:00"))
     raw = result["raw"].content
     if result["parsed"] is None:
         return "FAIL", f"reply did not validate: {config.redact(result['parsing_error'])[:300]} | raw: {raw[:300]}"

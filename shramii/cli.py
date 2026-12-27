@@ -1,4 +1,4 @@
-"""Command line: check, seed, demo, replay, retry-logs."""
+"""Command line: check, seed, demo, replay, tickets, resolve, retry-logs."""
 
 import argparse
 import json
@@ -35,10 +35,13 @@ def demo(visit_id: str) -> int:
 
     result = runner.run_call(visit_id)
     print(f"Thread {result['thread_id']}")
-    ok = True
+    if result["status"] == "suppressed":
+        print("Suppressed: this customer asked not to be called. Nothing was saved.")
+        return 0
+    ok = result["status"] == "ok"
     for number, turn in enumerate(result["turns"], 1):
         print(f"\nTurn {number}: {turn['kind']} {turn['value']!r}  [event {turn['event_id']}]")
-        outcome = turn["outcome"]
+        outcome, after = turn["outcome"], turn["after"]
         if turn["replayed"]:
             print(f"  already processed, stored outcome: {outcome['action']} - {outcome['reason']}")
             continue
@@ -46,22 +49,15 @@ def demo(visit_id: str) -> int:
             print("  extracted: " + json.dumps(turn["extracted"], ensure_ascii=False))
         print(f"  decision: {outcome['action']} - {outcome['reason']}")
         print(f"  agent says: {turn['agent_reply']}")
-        print(f"  state: {_state(turn['after'])}")
-        ok = _v01_expectations(number, turn["after"]) and ok
+        waiting = ", ".join(f"{k}={v}" for k, v in after["waitlist"].items())
+        print(f"  state: {_state(after)} | offered={outcome['offered']} | {waiting}")
+        if visit_id == "V01":
+            ok = _v01_expectations(number, after) and ok
 
-    with store.connect() as conn:
-        row = conn.execute(
-            """SELECT v.visit_id, v.status, t.name AS technician, to_char(s.window_start, 'HH24:MI') AS starts,
-                      v.appliance, v.problem, v.landmark, v.reason
-               FROM visits v JOIN schedule s USING (visit_id, service_date)
-               JOIN technicians t USING (technician_id) WHERE v.visit_id = %s""",
-            (visit_id,),
-        ).fetchone()
-    print("\nPostgreSQL row:\n" + json.dumps(row, ensure_ascii=False, indent=2))
     with mongo.connect() as client:
         transcript = mongo.database(client).calls.find_one({"_id": result["thread_id"]})
-    print("\nMongoDB transcript (calls):\n" + json.dumps(transcript, ensure_ascii=False, indent=2, default=str))
-    ok = _expect("transcript read back with both turns", bool(transcript) and len(transcript["turns"]) == 2) and ok
+    saved = bool(transcript) and len(transcript["turns"]) == len(result["turns"])
+    ok = _expect(f"MongoDB transcript read back with {len(result['turns'])} turns", saved) and ok
 
     if result["trace_id"]:
         try:
@@ -94,6 +90,29 @@ def replay(visit_id: str) -> int:
     return 0 if same else 1
 
 
+def tickets() -> int:
+    from shramii import handoffs, store
+
+    with store.connect() as conn:
+        bookings = store.BookingStore(conn)
+        for row in bookings.open_tickets():
+            print(f"#{row['handoff_id']}  {row['priority']:6}  {row['visit_id']}  {row['reason']}"
+                  f"  actions: {', '.join(handoffs.allowed_actions(row))}")
+        print(f"calls to retry: {', '.join(bookings.pending_retries()) or 'none'}")
+    return 0
+
+
+def resolve(handoff_id: int, action: str) -> int:
+    from shramii import runner
+
+    result = runner.resolve(handoff_id, action)
+    outcome = result["outcome"]
+    print(f"{outcome['action']} - {outcome['reason']}")
+    print(f"resumed a paused call: {result['resumed_graph']}")
+    print(f"state: {_state(result['after'])}")
+    return 0 if outcome["action"] != "ignored" else 1
+
+
 def retry_logs() -> int:
     from shramii import mongo, store
 
@@ -112,7 +131,11 @@ def main(argv: list[str] | None = None) -> int:
     seed_cmd.add_argument("--date", type=date.fromisoformat, help="service date, default tomorrow (IST)")
     for name in ("demo", "replay"):
         command = commands.add_parser(name)
-        command.add_argument("visit_id", choices=["V01"])
+        command.add_argument("visit_id", choices=["V01", "V02", "V04", "V07", "V08"])
+    commands.add_parser("tickets", help="open tickets and queued retries")
+    resolve_cmd = commands.add_parser("resolve", help="a person's action on a ticket")
+    resolve_cmd.add_argument("handoff_id", type=int)
+    resolve_cmd.add_argument("action")
     commands.add_parser("retry-logs", help="send pending MongoDB records")
     args = parser.parse_args(argv)
 
@@ -134,6 +157,10 @@ def main(argv: list[str] | None = None) -> int:
             return demo(args.visit_id)
         if args.command == "replay":
             return replay(args.visit_id)
+        if args.command == "tickets":
+            return tickets()
+        if args.command == "resolve":
+            return resolve(args.handoff_id, args.action)
         return retry_logs()
     except Exception as error:
         print(f"ERROR {type(error).__name__}: {config.redact(error)}", file=sys.stderr)
