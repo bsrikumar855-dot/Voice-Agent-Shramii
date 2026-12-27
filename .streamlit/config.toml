@@ -1,4 +1,5 @@
 [server]
+showEmailPrompt = false
 address = "127.0.0.1"
 
 [browser]

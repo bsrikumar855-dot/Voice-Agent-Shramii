@@ -86,8 +86,11 @@ def test_rule_5_will_not_be_home():
     assert (second.change, codes(second)) == ("hold", ["cancel_or_reschedule_unclear"])
 
 
-def test_rule_6_cancel_needs_no_second_check():
-    assert run(value="Cancel it", model=reply(intent="cancel", **NO_TIME)).change == "cancel"
+def test_rule_6_cancel_is_immediate_only_as_the_answer_to_our_question():
+    cancel = dict(value="Cancel it", model=reply(intent="cancel", **NO_TIME))
+    assert run(**cancel, pending="cancel_or_reschedule").change == "cancel"
+    asked = run(**cancel, pending="details")
+    assert (asked.change, asked.check["change"]) == ("none", "cancel")
 
 
 def test_key_2_asks_first():

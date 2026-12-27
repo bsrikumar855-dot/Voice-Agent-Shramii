@@ -87,12 +87,15 @@ def build_graph(store, model, mongo_db, checkpointer, faq):
         return {"decision": decision.as_dict()}
 
     def commit(state: CallState):
-        event, decision = state["event"], state["decision"]
+        event, decision, flags = state["event"], state["decision"], state["flags"]
+        # A rule answered before the AI could tell English from Hinglish, so say it in both.
+        both = (flags.get("urgent") or flags.get("opt_out")) and state["language"] != "hi"
         outcome = store.commit_event(
             event["event_id"], state["visit_id"], {**decision, "details": state["details"]},
             {"thread_id": state["thread_id"], "attempt": state["attempt"], "turn": state["turn"],
              "kind": event["kind"], "value": event["value"], "heard": state["heard"],
-             "reply": state.get("reply"), "language": state["language"], "node": "decision_agent",
+             "reply": state.get("reply"), "language": replies.BOTH if both else state["language"],
+             "node": "decision_agent",
              "trace_id": state.get("trace_id"), "faq_answer": (state.get("faq") or {}).get("answer"),
              "faq": (state.get("faq") or {}).get("evidence")},
         )

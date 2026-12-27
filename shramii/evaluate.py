@@ -11,6 +11,8 @@ from shramii import config, extraction, llm, rag
 from shramii.day import Scripted
 
 DOCS = config.ROOT / "docs"
+RAW = DOCS / "results_raw.md"
+START, END = "<!-- summary: written by evaluate -->", "<!-- end of summary -->"
 
 
 def _load(name: str):
@@ -219,6 +221,35 @@ def _verdict(rows: list[dict]) -> str:
     return "FAIL" if "FAIL" in results else "UNTESTED" if "UNTESTED" in results else "PASS"
 
 
+def read_runs() -> list[dict]:
+    """Every run in docs/results_raw.md, oldest first: {"title", "rows"}."""
+    if not RAW.exists():
+        return []
+    runs = []
+    for block in RAW.read_text(encoding="utf-8").split("\n## Run ")[1:]:
+        lines = [line for line in block.split("\n### ")[0].splitlines() if line.startswith("| ")]
+        cells = [[c.strip() for c in line.strip("| ").split("|")] for line in lines]
+        runs.append({"title": "Run " + block.splitlines()[0], "rows": [dict(zip(cells[0], row)) for row in cells[1:]]})
+    return runs
+
+
+def write_summary() -> None:
+    """Refresh the table at the top of docs/results.md. Anything written below it is kept."""
+    runs = read_runs()
+    table = ["| Case | Customer | What should happen | Scripted | Live, latest | Live, all runs |", "|---|---|---|---|---|---|"]
+    for s in sorted(_load("scenarios.json")["scenarios"], key=lambda s: (s["case"] == "Normal", s["case"])):
+        rows = [row for run in runs for row in run["rows"] if row["Visit"] == s["id"]]
+        passed = [row["Live"].split(",")[0].split("/") for row in rows]
+        total = f"{sum(int(p) for p, _ in passed)}/{sum(int(n) for _, n in passed)}"
+        table.append(f"| {s['case']} ({s['id']}) | {s['customer']} | {s['outcome']} | {rows[-1]['Scripted']} | "
+                     f"{rows[-1]['Live']} | {total} |")
+    summary = "\n".join([START, "", f"Latest: {runs[-1]['title']}. {len(runs)} full runs so far, all kept in "
+                         "[results_raw.md](results_raw.md).", "", *table, "", END])
+    path = DOCS / "results.md"
+    text = path.read_text(encoding="utf-8") if path.exists() else f"# Results\n\n{START}\n{END}\n"
+    path.write_text(text[:text.index(START)] + summary + text[text.index(END) + len(END):], encoding="utf-8")
+
+
 def scenarios() -> int:
     names = ["scripted", *[f"live {n}" for n in range(1, LIVE_ROUNDS + 1)]]
     with ProcessPoolExecutor(len(names)) as pool:
@@ -248,7 +279,34 @@ def scenarios() -> int:
     head = ["| Visit | Case | Scenario | Scripted | Live |", "|---|---|---|---|---|", *table]
     body = [f"Scripted once, then live {LIVE_ROUNDS} times with {llm.CHAT_MODEL}. Each scenario starts from a clean seed. "
             "V05 uses the real FAQ search in every run.", "", *head, *details]
-    number = _append_run(DOCS / "results.md", "Scenario results", body)
+    number = _append_run(RAW, "Scenario results, every run", body)
+    write_summary()
     print("\n".join(head))
-    print(f"written as run {number} in docs/results.md")
+    print(f"written as run {number} in docs/results_raw.md; summary updated in docs/results.md")
+    return 0 if clean else 1
+
+
+# Two traces for reviewers: one good call and one labelled failure
+
+class _InjectedTimeout:
+    def invoke(self, messages):
+        raise TimeoutError("INJECTED test timeout at the model boundary")
+
+
+def traces() -> int:
+    """A live V07 call, then a run whose model is made to time out. Uses its own schema."""
+    from shramii import runner
+    from shramii.seed import seed
+    from shramii.tracing import read_trace
+
+    config.NAMESPACE = "shramii_eval_traces"
+    seed()
+    good = runner.run_call("V07", hang_up=True)
+    bad = runner.run_call("V01", model=_InjectedTimeout(), label=" INJECTED TIMEOUT")
+    expected = [(good, "success", "confirmed"), (bad, "error", "held")]
+    clean = True
+    for result, status, visit in expected:
+        info, after = read_trace(result["trace_id"]), result["turns"][-1]["after"]["status"]
+        clean = clean and (info["status"], after) == (status, visit)
+        print(f"{info['name']}: trace {info['status']}, visit {after}, {info['runs']} runs\n  {info['url']}")
     return 0 if clean else 1

@@ -184,11 +184,12 @@ def _trace(name: str, visit_id: str, thread_id: str | None = None):
 
 
 def run_call(visit_id: str = "V01", script: list | None = None, model=None, attempt: int = 1,
-             faq=None, hang_up: bool = False) -> dict:
+             faq=None, hang_up: bool = False, label: str = "") -> dict:
     """Deliver scripted events to one call attempt, under one trace. A rerun is a replay.
 
     status is "suppressed" (nothing saved), "failed" (model could not read a reply) or "ok".
     hang_up ends the call with silence if the agent's last words were "Anything else?".
+    label is added to the trace name.
     """
     script = SCRIPTS[visit_id] if script is None else script
     turns: list[dict] = []
@@ -197,7 +198,7 @@ def run_call(visit_id: str = "V01", script: list | None = None, model=None, atte
         result = {"thread_id": thread_id, "trace_id": None, "turns": turns, "status": "ok"}
         event_id = None
         try:
-            with _trace(f"shramii_call_{visit_id}", visit_id) as trace:
+            with _trace(f"shramii_call_{visit_id}{label}", visit_id) as trace:
                 result["trace_id"] = _trace_id()
                 if start_call(visit_id, attempt, s)["status"] == "suppressed":
                     return {**result, "status": "suppressed"}

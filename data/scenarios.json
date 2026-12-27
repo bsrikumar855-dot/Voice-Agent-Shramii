@@ -1,28 +1,28 @@
 {
   "note": "The eight cases plus V01 and V10. Every scenario starts from a clean seed. expect is the state after that turn. model is used in scripted runs only and lists the fields that differ from an empty reply.",
   "scenarios": [
-    {"id": "V01", "case": "Normal", "title": "Confirms in Hinglish", "turns": [
+    {"id": "V01", "customer": "Presses 1 and describes the fault in Hinglish", "outcome": "Confirmed at 09:00 with the details saved", "case": "Normal", "title": "Confirms in Hinglish", "turns": [
       {"kind": "key", "value": "1", "expect": {"status": "booked", "slot": "Asha 09:00", "tickets": 0}},
       {"kind": "text", "value": "Fridge thanda nahi ho raha, mandir ke paas, subah 9 se 11.",
        "model": {"intent": "give_details", "appliance": "fridge", "problem": "not cooling", "landmark": "near the temple", "time_phrase": "subah 9 se 11", "requested_window": "09:00"},
        "expect": {"status": "confirmed", "slot": "Asha 09:00", "tickets": 0, "details": {"appliance": "fridge|refrigerator", "problem": "cool", "landmark": "temple"}}}
     ]},
-    {"id": "V02", "case": "1", "title": "Wrong key twice", "turns": [
+    {"id": "V02", "customer": "Presses 7 twice", "outcome": "Menu repeated once, then held for a person", "case": "1", "title": "Wrong key twice", "turns": [
       {"kind": "key", "value": "7", "expect": {"status": "booked", "slot": "Bala 09:00", "tickets": 0}},
       {"kind": "key", "value": "7", "expect": {"status": "held", "slot": "Bala 09:00", "tickets": 1}}
     ]},
-    {"id": "V03", "case": "2", "title": "No answer twice", "turns": [
+    {"id": "V03", "customer": "Does not answer, twice", "outcome": "One retry, then held for a person", "case": "2", "title": "No answer twice", "turns": [
       {"kind": "no_answer", "value": "", "expect": {"status": "booked", "slot": "Dev 09:00", "tickets": 0, "retries": ["V03"]}},
       {"attempt": 2, "kind": "no_answer", "value": "", "expect": {"status": "held", "slot": "Dev 09:00", "tickets": 1, "retries": []}}
     ]},
-    {"id": "V04", "case": "3", "title": "Not home, then cancels", "turns": [
+    {"id": "V04", "customer": "Presses 1, then \"I will not be home\", then \"Cancel it\"", "outcome": "Slot kept until the clear cancel, then given to W01", "case": "3", "title": "Not home, then cancels", "turns": [
       {"kind": "key", "value": "1", "expect": {"status": "booked", "slot": "Asha 11:00", "tickets": 0}},
       {"kind": "text", "value": "Actually, I will not be home", "model": {"intent": "not_available", "language": "en"},
        "expect": {"status": "booked", "slot": "Asha 11:00", "tickets": 0, "waitlist": {"W01": "waiting"}}},
       {"kind": "text", "value": "Cancel it", "model": {"intent": "cancel", "language": "en"},
        "expect": {"status": "cancelled", "slot": null, "tickets": 0, "waitlist": {"W01": "promoted", "W02": "waiting"}, "promoted": "W01"}}
     ]},
-    {"id": "V05", "case": "7", "title": "Asks the total repair cost", "turns": [
+    {"id": "V05", "customer": "Asks what the whole repair will cost", "outcome": "Stays confirmed; no price invented; a person follows up", "case": "7", "title": "Asks the total repair cost", "turns": [
       {"kind": "key", "value": "1", "expect": {"status": "booked", "slot": "Bala 11:00", "tickets": 0}},
       {"kind": "text", "value": "Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
        "model": {"intent": "give_details", "appliance": "washing machine", "problem": "not draining", "landmark": "opposite the bank", "time_phrase": "11 baje", "requested_window": "11:00"},
@@ -30,12 +30,12 @@
       {"kind": "text", "value": "Poori repair ka total kitna lagega?", "model": {"intent": "question", "question": "Poori repair ka total kitna lagega?"},
        "expect": {"status": "confirmed", "slot": "Bala 11:00", "tickets": 1, "ticket": {"priority": "normal", "blocks_visit": false}, "no_price": true}}
     ]},
-    {"id": "V06", "case": "6", "title": "Burning smell", "turns": [
+    {"id": "V06", "customer": "Reports a burning smell", "outcome": "Safety message, urgent ticket, held; the AI is not asked", "case": "6", "title": "Burning smell", "turns": [
       {"kind": "key", "value": "1", "expect": {"status": "booked", "slot": "Dev 11:00", "tickets": 0}},
       {"kind": "text", "value": "There is a burning smell from the microwave",
        "expect": {"status": "held", "slot": "Dev 11:00", "tickets": 1, "ticket": {"priority": "urgent", "blocks_visit": true}, "no_model_call": true}}
     ]},
-    {"id": "V07", "case": "5", "title": "Full window, then moves", "turns": [
+    {"id": "V07", "customer": "Asks for 09:00, which is full, then accepts 16:00", "outcome": "Moved only after a yes; W03 gets the old slot", "case": "5", "title": "Full window, then moves", "turns": [
       {"kind": "key", "value": "3", "expect": {"status": "booked", "slot": "Asha 14:00", "tickets": 0}},
       {"kind": "text", "value": "Geyser garam nahi ho raha, school ke saamne, subah 9 baje aa sakte ho?",
        "model": {"intent": "reschedule", "appliance": "geyser", "problem": "not heating", "landmark": "opposite the school", "time_phrase": "subah 9 baje", "requested_window": "09:00"},
@@ -43,7 +43,7 @@
       {"kind": "text", "value": "Haan, woh theek hai", "model": {"intent": "confirm", "time_phrase": "woh theek hai", "requested_window": "16:00"},
        "expect": {"status": "confirmed", "slot": "Bala 16:00", "tickets": 0, "waitlist": {"W03": "promoted"}, "promoted": "W03"}}
     ]},
-    {"id": "V08", "case": "4", "title": "Vague time, then keeps", "turns": [
+    {"id": "V08", "customer": "Says \"after lunch, maybe\", then \"2 baje\"", "outcome": "Offered real times; confirmed only after a clear one", "case": "4", "title": "Vague time, then keeps", "turns": [
       {"kind": "key", "value": "1", "expect": {"status": "booked", "slot": "Bala 14:00", "tickets": 0}},
       {"kind": "text", "value": "AC se paani tapak raha hai, bus stand ke paas. Come sometime after lunch, maybe",
        "model": {"intent": "give_details", "appliance": "AC", "problem": "water leaking", "landmark": "near the bus stand", "time_phrase": "after lunch, maybe"},
@@ -51,12 +51,12 @@
       {"kind": "text", "value": "2 baje theek hai", "model": {"intent": "confirm", "time_phrase": "2 baje", "requested_window": "14:00"},
        "expect": {"status": "confirmed", "slot": "Bala 14:00", "tickets": 0}}
     ]},
-    {"id": "V09", "case": "8", "title": "Opts out", "turns": [
+    {"id": "V09", "customer": "Says \"Do not call me again\"", "outcome": "Opt-out saved; the next call is refused before dialling", "case": "8", "title": "Opts out", "turns": [
       {"kind": "text", "value": "Do not call me again",
        "expect": {"status": "held", "slot": "Dev 14:00", "tickets": 1, "do_not_call": true, "no_model_call": true}},
       {"attempt": 2, "kind": "key", "value": "1", "expect": {"suppressed": true, "status": "held", "tickets": 1}}
     ]},
-    {"id": "V10", "case": "Normal", "title": "Key 2, then silence", "turns": [
+    {"id": "V10", "customer": "Presses 2, then stays silent", "outcome": "Asked if it was a mistake, then cancelled", "case": "Normal", "title": "Key 2, then silence", "turns": [
       {"kind": "key", "value": "2", "expect": {"status": "booked", "slot": "Asha 16:00", "tickets": 0}},
       {"kind": "no_answer", "value": "", "expect": {"status": "cancelled", "slot": null, "tickets": 0, "retries": [], "open_reason": "nobody waiting accepts 16:00"}}
     ]}

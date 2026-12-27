@@ -23,3 +23,18 @@ def test_a_turn_after_the_call_ended_is_untested(demo_day):
     rows = evaluate._play(scenario, live=False)
     assert [row["result"] for row in rows] == ["PASS", "PASS", "UNTESTED"]
     assert evaluate._verdict(rows) == "UNTESTED"
+
+
+def test_the_summary_counts_every_run_and_keeps_the_notes(tmp_path, monkeypatch):
+    head = "| Visit | Case | Scenario | Scripted | Live |\n|---|---|---|---|---|\n"
+    raw = "# Raw\n"
+    for number, live in ((1, "2/3"), (2, "3/3")):
+        raw += f"\n## Run {number} (now)\n\nintro\n\n{head}" + "".join(
+            f"| {visit_id} | x | y | PASS | {live} |\n" for visit_id in SCENARIOS)
+    (tmp_path / "raw.md").write_text(raw, encoding="utf-8")
+    (tmp_path / "results.md").write_text(f"# Results\n{evaluate.START}\nstale table\n{evaluate.END}\nMy notes\n", encoding="utf-8")
+    monkeypatch.setattr(evaluate, "RAW", tmp_path / "raw.md")
+    monkeypatch.setattr(evaluate, "DOCS", tmp_path)
+    evaluate.write_summary()
+    page = (tmp_path / "results.md").read_text(encoding="utf-8")
+    assert page.count("| 3/3 | 5/6 |") == 10 and "stale" not in page and page.endswith("My notes\n")

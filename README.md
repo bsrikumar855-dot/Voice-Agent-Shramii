@@ -1,78 +1,70 @@
-# Shramii voice agent
+# Shramii call desk
 
-Calls tomorrow's repair customers, collects details and updates the schedule. All data is mock data.
-[SPEC.md](SPEC.md) is the source of truth.
+## What it does
 
-**Built so far (Gate 4):** every rule in section 4, the single commit transaction with waiting-list
-promotion, human tickets with resume, the failure paths, the FAQ search, the evaluation, the full
-day and the dashboard. There is no voice yet.
+A home-repair company has ten visits booked for tomorrow. This agent calls each customer, understands
+the answer in English, Hindi or Hinglish, and updates the schedule. It confirms, cancels or moves the
+visit, gives a freed slot to the next waiting customer, and passes anything unclear or unsafe to a
+person. The calls are typed, not spoken, and every customer is made up.
 
-## Setup (Windows, Python 3.11 or 3.12)
+![The call simulator: V07 asks for a full time and accepts 16:00](docs/screens/1-call-simulator.png)
+
+More pictures: [schedule](docs/screens/2-schedule.png), [human review](docs/screens/3-human-review.png),
+[evaluation](docs/screens/4-evaluation.png).
+
+## Quick start
+
+You need Windows, Python 3.11 or 3.12, a [Sarvam](https://www.sarvam.ai) API key and a
+[LangSmith](https://smith.langchain.com) API key. Run everything in PowerShell from the project folder.
+
+**1. Install**
 
 ```powershell
 py -3.11 -m venv .venv
+```
+
+The next step downloads 89 packages and can take five minutes.
+
+```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+```powershell
 Copy-Item .env.example .env
 ```
 
-Fill in `.env`. The app reads only `DATABASE_URL` and `MONGODB_URI` to find its databases, so any
-PostgreSQL and MongoDB will do. It keeps everything in a PostgreSQL schema and a MongoDB database
-both named `shramii`.
+**2. Fill in `.env`**
 
-If LangSmith answers `403 Forbidden`, your account is probably in another region: set
-`LANGSMITH_ENDPOINT` (see `.env.example`).
+Add the two API keys and a LangSmith project name. If your LangSmith account is outside the default
+US region, set `LANGSMITH_ENDPOINT` too; a `403 Forbidden` from the check below usually means this.
 
-## Optional: portable databases
+**3. Databases**
 
-No administrator rights and no changes to installed databases. Unzip these into `.tools\`:
+*If you already have PostgreSQL and MongoDB*, put their addresses in `DATABASE_URL` and `MONGODB_URI`.
+Everything stays inside a schema and a database named `shramii`.
 
-| Download | Result |
+*If not*, use portable copies. They need no administrator rights. Leave the two addresses empty and
+make a folder named `.tools` in the project folder:
+
+```powershell
+New-Item -ItemType Directory -Force .tools
+```
+
+Download these two files and unzip both into `.tools`:
+
+| Download | You should then have |
 |---|---|
-| [postgresql-18.6-1-windows-x64-binaries.zip](https://get.enterprisedb.com/postgresql/postgresql-18.6-1-windows-x64-binaries.zip) | `.tools\pgsql\bin\pg_ctl.exe` |
-| [mongodb-windows-x86_64-8.3.18.zip](https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-8.3.18.zip) | `.tools\mongodb\bin\mongod.exe` (rename the top folder to `mongodb`) |
-
-Start (leave `DATABASE_URL` and `MONGODB_URI` empty the first time and they are filled in):
+| [PostgreSQL 18.6](https://get.enterprisedb.com/postgresql/postgresql-18.6-1-windows-x64-binaries.zip) (328 MB) | `.tools\pgsql\bin\pg_ctl.exe` |
+| [MongoDB 8.3.18](https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-8.3.18.zip) (882 MB) | `.tools\mongodb\bin\mongod.exe`, after renaming the folder `mongodb-win32-x86_64-windows-8.3.18` to `mongodb` |
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\local_db.py start
 ```
 
-Stop:
+This starts both on your own machine only and fills in the two addresses. To stop them later, use
+`stop` in place of `start`.
 
-```powershell
-.\.venv\Scripts\python.exe scripts\local_db.py stop
-```
-
-PostgreSQL listens on `127.0.0.1:5433` with a generated password. MongoDB listens on
-`127.0.0.1:27018` without a password, which is acceptable only for mock data on your own machine.
-
-## Dashboard
-
-```powershell
-.\.venv\Scripts\python.exe -m streamlit run app.py
-```
-
-It opens on `127.0.0.1` only. Four sections: call simulator, schedule before and after, human review,
-and evaluation with database evidence. Free text is read by the live model. Pictures are in
-[docs/screens](docs/screens).
-
-## Run
-
-The whole mock day, from a clean start to one reason for every visit, slot and waiting customer:
-
-```powershell
-.\.venv\Scripts\python.exe -m shramii.cli day
-```
-
-The same day with the live model and FAQ search:
-
-```powershell
-.\.venv\Scripts\python.exe -m shramii.cli day --live
-```
-
-```powershell
-.\.venv\Scripts\python.exe -m shramii.cli schedule
-```
+**4. Check, load and run**
 
 ```powershell
 .\.venv\Scripts\python.exe -m shramii.cli check
@@ -82,86 +74,110 @@ The same day with the live model and FAQ search:
 .\.venv\Scripts\python.exe -m shramii.cli seed
 ```
 
-A scripted call with the real model (`V01`, `V02`, `V04`, `V07` or `V08`):
-
 ```powershell
-.\.venv\Scripts\python.exe -m shramii.cli demo V07
+.\.venv\Scripts\python.exe -m shramii.cli day
 ```
 
-Deliver the same events again and confirm that nothing changes:
+`day` plays all the calls with scripted customers and a scripted AI, and ends with `PASS`. Add `--live`
+to use the real AI.
 
 ```powershell
-.\.venv\Scripts\python.exe -m shramii.cli replay V07
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Open tickets and queued retries, then a person's decision (`confirm`, `confirm_safe`, `cancel` or
-`close`, as the ticket allows; a ticket nobody resolves stays open):
+Open <http://127.0.0.1:8501> if your browser does not open by itself. Pick a visit, press **Start call**, and type what a
+customer might say.
 
-```powershell
-.\.venv\Scripts\python.exe -m shramii.cli tickets
-```
+## The eight cases
 
-```powershell
-.\.venv\Scripts\python.exe -m shramii.cli resolve 1 confirm
-```
+| # | Customer says | System does | Why |
+|---|---|---|---|
+| 1 | Presses 7, twice | Repeats the menu once, then puts the visit on hold for a person | A wrong key is not an answer |
+| 2 | Does not pick up, twice | Calls once more, then holds | Silence never cancels a booking |
+| 3 | Presses 1, then "I will not be home", then "Cancel it" | Asks "cancel or reschedule?", keeps the slot, and cancels only on the clear answer | People change their mind mid-call |
+| 4 | "Come sometime after lunch, maybe" | Offers the real times, 14:00 or 16:00, and waits for a clear one | A guess could send someone at the wrong time |
+| 5 | Asks for 09:00, which is full | Says so, offers 16:00, and moves the visit only after a yes | The old slot stays safe until the new one is certain |
+| 6 | "There is a burning smell" | Gives a safety message, opens an urgent ticket and holds the visit | Fixed rules catch danger before the AI is asked |
+| 7 | "How much will the whole repair cost?" | Says it does not know, opens a ticket, and keeps the visit confirmed | Only the Rs 299 visit fee is known; it never invents a price |
+| 8 | "Do not call me again" | Saves the opt-out, holds the visit, and refuses the next call before dialling | Their choice applies to every later call |
 
-```powershell
-.\.venv\Scripts\python.exe -m shramii.cli retry-logs
-```
+Measured results are in [docs/results.md](docs/results.md).
+
+## How it works
+
+1. **Calling agent** checks the customer may be called, reads the menu and waits.
+2. **Fixed rules** look for danger and "don't call me" before any AI is used.
+3. **Detail agent** asks Sarvam's `sarvam-105b` to turn free text into a checked form.
+4. Questions go to a small **FAQ search**. The AI may only pick a stored answer, or none.
+5. **Decision agent** is ordinary Python. It compares the AI's reading with the customer's own words.
+6. If the two disagree, it asks one yes/no question, then passes the call to a person.
+7. One database transaction saves the result, and the reply is written from what was saved.
+8. LangGraph remembers each call, so it can pause for a person and continue, even after a restart.
+
+Diagrams are being added separately: the [flow diagram](docs/flow) and the
+[one-page integration design](docs/integration).
+
+## Which database holds what
+
+**PostgreSQL** holds facts that must agree with each other: customers, visits, the schedule, the
+waiting list, opt-outs, tickets and every customer event. Moving a visit touches several of these at
+once, so they must all change or none.
+
+**MongoDB** holds what was said and why: transcripts, the AI's reading and the decision log. Each call
+has a different shape, and nothing here decides a booking. If MongoDB is down, bookings still work and
+the logs are sent later with `python -m shramii.cli retry-logs`.
+
+The table schema, both queries and a real saved document are in [docs/databases.md](docs/databases.md).
+
+## How double booking is prevented
+
+- Each technician and time is **one row** that can hold one visit, so a slot cannot be booked twice.
+- Every change **locks the day's rows in the same order** first, so two calls cannot take one slot.
+- Moving a visit and giving away its old slot happen in **one transaction**.
+- Every key press or sentence has **its own ID**, so sending it twice counts once.
+
+A test sends three requests for the last two slots at the same moment, 20 times. Two always win, and
+the third customer keeps their original slot.
+
+## Tests and evaluation
+
+The tests use a scripted AI and their own database area. They need no API key and take about four minutes:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-## Measured results
-
-Each command adds a numbered run and never rewrites an earlier one, so failures stay visible.
+These use the live AI. Each adds a numbered run and never rewrites an earlier one. Put
+`.\.venv\Scripts\python.exe -m` in front:
 
 | Command | Measures | Results |
 |---|---|---|
-| `python -m shramii.cli evaluate` | The 8 cases plus V01 and V10: scripted once, live 3 times | [docs/results.md](docs/results.md) |
-| `python -m shramii.cli faq-eval` | FAQ gate; `--holdout` uses questions never used for tuning | [docs/faq_results.md](docs/faq_results.md) |
-| `python -m shramii.cli extract-eval` | 15 live extraction samples, by field | [docs/extraction_results.md](docs/extraction_results.md) |
+| `shramii.cli evaluate` | The 8 cases and two normal calls: once scripted, three times live | [summary](docs/results.md), [every run](docs/results_raw.md) |
+| `shramii.cli faq-eval` | 24 FAQ questions; `--holdout` uses 12 more that were never used for tuning | [faq_results.md](docs/faq_results.md) |
+| `shramii.cli extract-eval` | 15 sentences, scored field by field | [extraction_results.md](docs/extraction_results.md) |
 
-The FAQ and extraction questions were committed before the search code, in commit `609a52b`
-(27 Dec 2026, 20:27 IST), and have not been edited since. `data/faq_holdout.json` came later and was
-never used for tuning.
+The FAQ questions and the 15 sentences were committed before the search code, in commit `609a52b`, and
+have not been edited since.
 
-`evaluate` uses its own `shramii_eval_*` schemas, so the demo data is not touched.
-
-`seed` resets only the `shramii` data. `pytest` uses a scripted model and its own `shramii_test`
-schema and database, so it needs no API key and leaves the demo data alone.
-
-## How a turn runs
-
-1. `calling_agent` checks contact permission and reads the menu.
-2. `wait_for_reply` pauses with `interrupt()`. It writes nothing.
-3. `check_flags` runs the urgent and opt-out rules before any model call.
-4. For free text, `detail_agent` asks `sarvam-105b` for a validated `CustomerReply`, giving it the
-   agent's last sentence, the booked window and the windows offered.
-5. `decision_agent` calls `decide()`, which is plain Python and only proposes. Before a move, cancel
-   or release, `words.py` reads the customer's own words. If they do not support what the model
-   read, the agent asks one yes/no question and changes nothing.
-6. `commit` applies the proposal in one transaction, and builds the reply and the logs from what
-   actually happened.
-7. A blocking ticket pauses the call in `await_human` until a person resolves it.
-
-A question goes to the FAQ search: entries are embedded once, the top three go to the model, and it
-returns one entry ID or `NONE`. The agent reads out the stored text, never the model's words.
-
-Each input has a stable event ID, so delivering it again changes nothing.
+For the other commands, run `.\.venv\Scripts\python.exe -m shramii.cli --help`.
 
 ## Known gaps
 
-The word checks in `words.py` are deliberately not extended any further. No list covers every
-sentence, so the safety net is one yes/no question and then a person.
+- **Unusual refusals.** "4 baje office mein rahunga" has no "no" in it. If the AI also misreads it, the
+  visit could move. No word list covers every sentence, so we stopped adding words; asking once and
+  then handing over is the safety net.
+- **Extra questions.** The agent sometimes asks "yes or no?" when a person would have understood.
+- **Safety rules are cautious.** Some harmless sentences will be marked urgent.
+- **The AI is not fully repeatable.** The same sentence can be read differently on another day.
+- **The backup FAQ model** has only been tested with stand-ins, because Sarvam's never failed.
+- **After a crash,** a half-finished turn completes only when the same event is sent again.
 
-- A refusal with no "no" in it, such as "4 baje office mein rahunga", passes if the model also misreads it.
-- Nonsense at the menu can be read as "confirm". It only leads to a question when details are missing,
-  but a promoted visit already has its details, so it could be confirmed.
-- "Cancel every visit" cancels that caller's own visit. It can never touch anyone else's.
-- When a safety or opt-out rule answers before the model, an English sentence from a customer whose
-  saved language is Hindi gets a Hinglish reply.
-- Safety phrases lean towards a person: some harmless sentences will be flagged as urgent.
-- The model is not fully repeatable, even at temperature 0.
-- The backup embedding model has only been tested with stand-ins.
+## Left out on purpose
+
+Real phone calls and voice, web endpoints, login, deployment, message queues, training a model,
+technician skills and travel time, and booking any day other than tomorrow.
+
+## AI tools
+
+AI coding tools were used to build this project, as the brief allows. [SPEC.md](SPEC.md) is the
+specification the code was written against.

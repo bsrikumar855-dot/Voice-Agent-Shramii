@@ -132,6 +132,9 @@ class _Turn:
         self.wanted, self.refused = read_times(self.reply, self.value, asked)
         self.window, self.doubt = check_time(self.reply, self.value, self.offered, self.current, asked) \
             if self.kind == "text" and self.reply else (None, None)
+        self.new_details = any(self.reply.get(k) for k in ("appliance", "problem", "landmark"))
+        # Free text confirms only with support in the words. Keys and answered questions are clear.
+        self.agreed = self.kind != "text" or bool(self.window or self.new_details or words.is_clear_yes(self.value))
 
     @property
     def complete(self) -> bool:
@@ -200,7 +203,7 @@ class _Turn:
         decision = self.cancel("agreed to release the slot for another day")
         day = self.time.get("other_day") or "another day"
         decision.tickets = [ticket("rebooking", f"{self.visit_id} wants {day}: book again.", blocks=False)]
-        decision.say = ["released"]
+        decision.say = ["released", "arrange_day"]
         return decision
 
     def keep_tomorrow(self) -> Decision:
@@ -208,7 +211,7 @@ class _Turn:
         if self.counts.get("away"):
             return self.hold("release_declined", "will be away tomorrow but did not release the slot.")
         self.time = {**self.time, "other_day": None}
-        self.key, self.pending = "1", "details"
+        self.key, self.pending, self.agreed = "1", "details", True
         if self.complete or self.time.get("time_phrase"):
             decision = _schedule(self, "confirm")
         else:
@@ -221,7 +224,7 @@ class _Turn:
     def with_window(self, window: str) -> Decision:
         """Continue with a window the customer has just settled."""
         self.time = {**self.time, "requested_window": window, "time_phrase": window}
-        self.pending = "details"
+        self.pending, self.agreed = "details", True
         decision = _schedule(self, "confirm")
         decision.agreed_window = window
         return decision
@@ -320,7 +323,7 @@ def _release(t: _Turn) -> Decision:
 def _text(t: _Turn) -> Decision:
     reply, said = t.reply, t.value
     intent = reply.get("intent", "unclear")
-    new_details = any(reply.get(k) for k in ("appliance", "problem", "landmark"))
+    new_details = t.new_details
     new_time = bool(reply.get("time_phrase") or reply.get("other_day") or t.wanted)
     question_only = intent == "question" and not new_details and not new_time
     if intent == "not_available" or words.says_away(said):
@@ -339,9 +342,10 @@ def _text(t: _Turn) -> Decision:
     if t.pending == "anything_else" and words.is_only_no(said):
         return t.make("call_ended", "had nothing more to say.", say=["goodbye"])
 
-    # "Cancel it" in words needs no second check. The model and the words must both say so.
+    # "Cancel it" cancels at once only as the answer to our own question, and only when the model
+    # and the words both say so. Otherwise one yes/no question comes first.
     asked = words.asks_to_cancel(said)
-    if intent == "cancel" and asked:
+    if intent == "cancel" and asked and t.pending == "cancel_or_reschedule":
         return t.cancel("the customer said so")
     if intent == "cancel" or asked:
         return t.ask_check("cancel")
@@ -428,6 +432,8 @@ def _schedule(t: _Turn, intent: str) -> Decision:
     if window and window != t.current:
         return t.make("move", f"moves to {window}.", change="move", window=window,
                       pending="anything_else", say=["moved", "anything_else"])
+    if not t.agreed:
+        return t.ask_check("keep")
     return t.make("confirm", f"confirmed at {t.current}: details are complete.", reason_code="details_complete",
                   change="confirm", pending="anything_else", say=["confirmed", "anything_else"])
 

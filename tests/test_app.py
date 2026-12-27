@@ -123,3 +123,20 @@ def test_a_database_that_is_down_is_one_plain_sentence(app, monkeypatch):
     page.run()
     assert not page.exception
     assert [e.value for e in page.error] == ["PostgreSQL is not reachable. Start the databases, then reload this page."]
+
+
+def test_the_full_day_asks_first_then_shows_the_final_schedule(app):
+    page = click(click(call(app(), "V02"), "7"), "Run full day")
+    assert len(rows("SELECT 1 FROM call_responses")) == 1  # nothing has run yet
+    page = click(page, "Yes, run it")
+    assert [m.value for m in page.metric][1:] == ["6", "4", "2"]
+    assert where("V07") == ("confirmed", "Bala", "16:00") and where("W01") == ("confirmed", "Asha", "11:00")
+    assert any("6 confirmed, 4 on hold, 2 open" in s.value for s in page.success)
+
+
+def test_the_evidence_shows_the_longest_saved_call(demo_day):
+    runner.run_call("V02", model=ScriptedModel())
+    runner.run_call("V01", script=[("key", "1")], model=ScriptedModel())
+    runner.run_call("V08", script=[("key", "7"), ("key", "1"), ("key", "1")], model=ScriptedModel())
+    shown = views.evidence()["call"]
+    assert shown["visit_id"] == "V08" and len(shown["turns"]) == 3

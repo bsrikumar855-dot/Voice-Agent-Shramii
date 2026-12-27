@@ -42,6 +42,10 @@ TEXT = {
         "en": "I have released tomorrow's {time} slot.",
         "hinglish": "Maine kal ka {time} baje ka slot chhod diya hai.",
         "hi": "मैंने कल का {time} बजे का स्लॉट छोड़ दिया है।"},
+    "arrange_day": {
+        "en": "A person will contact you to arrange the new day.",
+        "hinglish": "Naya din tay karne ke liye hamari team aapse sampark karegi.",
+        "hi": "नया दिन तय करने के लिए हमारी टीम आपसे संपर्क करेगी।"},
     "cancel_or_reschedule": {
         "en": "Would you like to cancel or reschedule?",
         "hinglish": "Aap cancel karna chahenge ya time badalna?",
@@ -107,13 +111,16 @@ TEXT = {
         "hinglish": "Yeh jaankari mere paas nahi hai. Hamari team aapko batayegi.",
         "hi": "यह जानकारी मेरे पास नहीं है। हमारी टीम आपको बताएगी।"},
     "urgent": {
-        "en": "Please keep away from it. I am marking this as urgent for a person to review.",
-        "hinglish": "Kripya usse door rahiye. Maine ise urgent mark kiya hai.",
-        "hi": "कृपया उससे दूर रहिए। मैंने इसे अत्यावश्यक चिह्नित किया है।"},
+        "en": "Please keep away from it. A person will review this as urgent.",
+        "hinglish": "Kripya usse door rahiye. Hamari team ka koi vyakti ise dekhega.",
+        "hi": "कृपया उससे दूर रहिए। हमारी टीम का कोई व्यक्ति इसे देखेगा।"},
     "urgent_gas": {
-        "en": "Please leave the area now. From a safe place, call the LPG emergency number 1906.",
-        "hinglish": "Kripya turant wahan se hat jaiye. Surakshit jagah se gas emergency number 1906 par call karein.",
-        "hi": "कृपया तुरंत वहाँ से हट जाइए। सुरक्षित जगह से गैस आपातकालीन नंबर 1906 पर कॉल करें।"},
+        "en": "Please leave the area now. From a safe place, call the LPG emergency number 1906. "
+              "A person will review this.",
+        "hinglish": "Kripya turant wahan se hat jaiye. Surakshit jagah se gas emergency number 1906 par call karein. "
+                    "Hamari team ka koi vyakti ise dekhega.",
+        "hi": "कृपया तुरंत वहाँ से हट जाइए। सुरक्षित जगह से गैस आपातकालीन नंबर 1906 पर कॉल करें। "
+              "हमारी टीम का कोई व्यक्ति इसे देखेगा।"},
     "opt_out": {
         "en": "Understood. We will not call you again. Goodbye.",
         "hinglish": "Theek hai. Hum aapko dobara call nahi karenge. Namaste.",
@@ -124,11 +131,14 @@ TEXT = {
         "hi": "मैं आपकी विज़िट बदल नहीं पाया।"},
 }
 # These promise contact, so an opted-out customer never hears them.
-PROMISES_CONTACT = {"question_unknown", "hold", "unreadable"}
+PROMISES_CONTACT = {"question_unknown", "hold", "unreadable", "arrange_day"}
+BOTH = "english then hinglish"
 
 
 def say(outcome: dict, language: str) -> str:
     """Turn the committed outcome into one combined reply."""
+    if language == BOTH:
+        return f"{say(outcome, 'en')} {say(outcome, 'hinglish')}"
     values = {
         "time": outcome.get("window_now") or outcome.get("window_before"),
         "current": outcome.get("window_now") or outcome.get("window_before"),

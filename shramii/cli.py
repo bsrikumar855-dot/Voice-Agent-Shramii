@@ -1,4 +1,5 @@
-"""Command line: check, seed, demo, replay, tickets, resolve, retry-logs, day, schedule, faq-eval, extract-eval, evaluate."""
+"""Command line: check, seed, demo, replay, tickets, resolve, retry-logs, day, schedule, faq-eval, extract-eval,
+evaluate, traces."""
 
 import argparse
 import json
@@ -113,14 +114,13 @@ def schedule() -> int:
 
 def day(live: bool) -> int:
     from shramii import day as full_day
-    from shramii.seed import seed
 
-    print(f"Seeded run {seed()['run_id']}. {'Live model.' if live else 'Scripted model.'}\n")
-    for call in full_day.place_all_calls(live):
+    report = full_day.run_day(live)
+    print(f"{'Live model.' if live else 'Scripted model.'}\n")
+    for call in report["calls"]:
         last = call["turns"][-1] if call["turns"] else None
         print(f"{call['visit_id']} attempt {call['attempt']}: {call['status']}, {len(call['turns'])} turns, "
               f"{_state(last['after']) if last else 'not dialled'}")
-    report = full_day.finalize_day()
     print(f"\nClosed the day. Held because nobody confirmed them: {', '.join(report['held_now']) or 'none'}\n")
     schedule()
     for title, key in (("Every visit", "visits"), ("Open slots", "open_slots"), ("Waiting list", "waitlist")):
@@ -185,7 +185,8 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("retry-logs", help="send pending MongoDB records")
     faq_cmd = commands.add_parser("faq-eval", help="live FAQ gate, added to docs/faq_results.md")
     faq_cmd.add_argument("--holdout", action="store_true", help="the untuned question set")
-    commands.add_parser("evaluate", help="scenarios scripted, then live 3 times, added to docs/results.md")
+    commands.add_parser("traces", help="two LangSmith traces: a live V07 call and a labelled timeout")
+    commands.add_parser("evaluate", help="scenarios scripted, then live 3 times, added to docs/results_raw.md")
     commands.add_parser("extract-eval", help="live extraction samples, added to docs/extraction_results.md")
     args = parser.parse_args(argv)
 
@@ -215,8 +216,11 @@ def main(argv: list[str] | None = None) -> int:
             return tickets()
         if args.command == "resolve":
             return resolve(args.handoff_id, args.action)
-        if args.command in ("faq-eval", "extract-eval", "evaluate"):
+        if args.command in ("faq-eval", "extract-eval", "evaluate", "traces"):
             from shramii import evaluate
+
+            if args.command == "traces":
+                return evaluate.traces()
 
             if args.command == "evaluate":
                 return evaluate.scenarios()

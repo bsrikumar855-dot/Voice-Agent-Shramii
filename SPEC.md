@@ -1,4 +1,4 @@
-# Shramii Voice AI Agent | Claude Code build plan v2.1
+# Shramii voice AI agent: specification
 
 ## 1. The three rules everything follows
 
@@ -12,7 +12,7 @@ Python 3.11 or 3.12 on Windows, LangGraph, LangChain, Pydantic, Sarvam, PostgreS
 
 | Need | Sarvam model | Notes |
 |---|---|---|
-| Extraction and FAQ selection | `sarvam-105b` via `ChatSarvam` | Start with `langchain-sarvam==0.2.1`. Pin the working set after Gate 1. |
+| Extraction and FAQ selection | `sarvam-105b` via `ChatSarvam` | `langchain-sarvam==0.2.1`. All versions are pinned in `requirements.txt`. |
 | FAQ embeddings | `embeddinggemma-2` | A small LangChain embeddings adapter calls `POST /v2/embeddings` directly. `SarvamEmbeddings` in `langchain-sarvam==0.2.1` needs an SDK client that `sarvamai` 0.1.52 does not have. |
 | Customer speech to text | `saaras:v4`, mode `codemix` | Voice step only |
 | Agent text to speech | `bulbul:v4-flash` | Voice step only. Cache audio for fixed lines |
@@ -69,16 +69,16 @@ Example: "I won't be home tomorrow. Can you come Friday? How much will it cost?"
 | 7 | Reschedule, vague time | Offer real openings and the option of keeping the existing slot. Ask once. If still vague, hold and escalate. |
 | 8 | Reschedule, window full | Say it is full, offer open windows. The old slot stays until the new one is secured |
 | 9 | Same-day window accepted | Keep the existing slot if it already matches. Otherwise commit the move after collecting details and fill the freed slot. |
-| 10 | Another day mentioned | This overrides 5 and 7–9. With 5, still withdraw the confirmation. Ask whether to release tomorrow's slot. If yes, release and open a rebooking ticket. If they decline and never said they would be away, forget the other day and continue with tomorrow. If they said they would be away, hold. Ask an unclear reply once more, then hold. |
+| 10 | Another day mentioned | This overrides 5 and 7–9. With 5, still withdraw the confirmation. Ask whether to release tomorrow's slot. If yes, release, open a rebooking ticket and say that a person will contact them to arrange the new day. If they decline and never said they would be away, forget the other day and continue with tomorrow. If they said they would be away, hold. Ask an unclear reply once more, then hold. |
 | 11 | Question answered from the FAQ | Read the entry, return to the pending question |
 | 12 | Question not in the FAQ | Say so, open a ticket that does **not** block the visit, continue the call |
 | 13 | Confirmed, details complete | Commit the confirmation |
 | 14 | Missing or unclear details | Ask once. If problem, location or agreed time is still unclear, hold and escalate. An optional landmark can be missing when a verified address is already on file. |
 | 15 | Unrecognised intent | Ask once, then hold and escalate if the customer remains unclear. |
 
-- Treat key 2 as the explicit menu cancellation. Before committing, say "I'll cancel your <time> visit. Say no now if that's a mistake." Silence, a clear yes or "cancel" cancels. An objection stops it, including "galti se dab gaya" and "wrong button". Ask any unclear reply once more, then hold. Silence is recorded as `no_answer` but does not count as an unanswered call under rule 3. An explicit "cancel it" in words needs no second check. Use the actual slot in the acknowledgement after commit. Silence never constitutes a new instruction. Key 1 and key 3 both lead to the detail questions, unless the details are already on file, as for a promoted visit: then key 1 confirms at once. Choose the reply language by script: Devanagari text gets Hindi, and Latin script is never answered in Devanagari.
-- For a burning smell, stop the repair script and flag an urgent human review. Avoid diagnosis or instructions to touch the appliance. For a suspected gas leak, never ask the caller to operate a switch or plug. Use a separate prompt directing the caller away from the hazard and to emergency help from a safe location. See [IndianOil guidance](https://www.iocl.com/General%20Guidelines%20During%20Emergency). Never promise a callback to a customer who opted out.
-- **Code checks the customer's own words before any move, cancel or release.** It reads the hour, refusals and "don't cancel" itself. When the words and the model disagree, nothing changes: ask one yes/no question, then hold if still unclear.
+- Treat key 2 as the explicit menu cancellation. Before committing, say "I'll cancel your <time> visit. Say no now if that's a mistake." Silence, a clear yes or "cancel" cancels. An objection stops it, including "galti se dab gaya" and "wrong button". Ask any unclear reply once more, then hold. Silence is recorded as `no_answer` but does not count as an unanswered call under rule 3. "Cancel it" in free text cancels at once only as the answer to our own cancel question. Otherwise ask the yes/no question first. Use the actual slot in the acknowledgement after commit. Silence never constitutes a new instruction. Key 1 and key 3 both lead to the detail questions, unless the details are already on file, as for a promoted visit: then key 1 confirms at once. Choose the reply language by script: Devanagari text gets Hindi, and Latin script is never answered in Devanagari.
+- For a burning smell, stop the repair script and flag an urgent human review. Avoid diagnosis or instructions to touch the appliance. For a suspected gas leak, never ask the caller to operate a switch or plug. Use a separate prompt directing the caller away from the hazard and to emergency help from a safe location. See [IndianOil guidance](https://www.iocl.com/General%20Guidelines%20During%20Emergency). Never promise a callback to a customer who opted out. When a rule answers before the AI and the text is in Latin script, say the message in English and then Hinglish. Every hazard message says that a person will review it.
+- **Code checks the customer's own words before any move, cancel or release.** It reads the hour, refusals and "don't cancel" itself. When the words and the model disagree, nothing changes: ask one yes/no question, then hold if still unclear. A confirmation in free text needs a clear yes, a matching time or new details.
 - After eight customer turns, key presses included, unresolved cases go to a human. Limit retries per unresolved issue. Always check urgency and opt-out first.
 - Reasons are templates, for example: `V07 moved 14:00 to 16:00: customer chose an open slot after 09:00 was full.`
 
@@ -192,7 +192,7 @@ class CustomerReply(BaseModel):
     language: Literal["en","hi","hinglish"]
 ```
 
-- Create `ChatSarvam(model="sarvam-105b", temperature=0)` in one adapter. Use `.with_structured_output(CustomerReply, method="json_schema")`. Validate every reply, including cross-field checks. Treat malformed responses as failures. Check the installed dependency's timeout and retry settings in Gate 1. Keep one owner of retries with at most two total attempts, targeting 15 seconds each.
+- Create `ChatSarvam(model="sarvam-105b", temperature=0)` in one adapter. Use `.with_structured_output(CustomerReply, method="json_schema")`. Validate every reply, including cross-field checks. Treat malformed responses as failures. Switch off the dependency's own retries. Keep one owner of retries with at most two total attempts, targeting 15 seconds each.
 - `intent` is the booking request. A question is read from `question` whatever the intent, and `intent` is `question` only when the turn asks nothing else.
 - An opt-out intent or true opt-out flag means suppress contact. Urgency and opt-out can both be true. No model response can clear a positive rules match.
 - Use LangChain structured output with a short prompt and examples in English, Devanagari Hindi and Hinglish.
@@ -288,7 +288,7 @@ Also test the unresolved versions: case 3 with no clear answer, and case 4 that 
 - From a clean seed, send three requests at once for the two open 16:00 slots. Exactly two win and the third keeps its original slot. Replay the winning and losing events. No extra promotion may occur.
 - Keep `PostgresSaver` and one resume-after-restart test.
 - Include key 2 at 16:00, a combined urgent opt-out, a gas leak with no reference to switching electrical equipment, an unavailable customer who never clarifies, and a price question combined with confirmation. Check one ticket, one promotion and zero duplicate calls in their respective tests.
-- `python -m shramii.cli evaluate` writes per-case input, expected and actual outcomes, decision reason, SQL and MongoDB evidence and pass or fail in `docs/results.md`. Label scripted and live runs separately. Label missing runs untested.
+- `python -m shramii.cli evaluate` writes per-case input, expected and actual outcomes, decision reason, SQL and MongoDB evidence and pass or fail in `docs/results_raw.md`, and refreshes the one-page summary in `docs/results.md`. Label scripted and live runs separately. Label missing runs untested.
 - Validate exactly ten JSONL lines against `CustomerReply`. Include Hindi in Devanagari, English and Hinglish, null fields, uncertainty, corrections and urgency. Never use training examples as the sole evaluation set.
 
 ### State to check after every turn
@@ -305,7 +305,7 @@ Also test the unresolved versions: case 3 with no clear answer, and case 4 that 
 | V09 | `do_not_call` saved, `held`, and a second call is refused before dialling |
 | V10 | After key 2, still `booked` while the mistake check is open. After silence, cancelled and the slot is open with a reason |
 
-## 13. Integration design page (15 marks)
+## 13. Integration design page
 
 **Ownership.** In production, the booking platform is the only owner of the schedule. The agent asks for changes through its API.
 
@@ -337,9 +337,10 @@ In production the two databases cannot share one commit. Persist the requested c
 ```
 app.py                    Streamlit dashboard
 shramii/  cli.py config.py seed.py store.py mongo.py models.py guardrails.py
-          llm.py extraction.py rag.py decision.py graph.py runner.py
+          llm.py extraction.py rag.py words.py decision.py replies.py graph.py runner.py
+          handoffs.py day.py views.py labels.py evaluate.py check.py tracing.py
 sql/schema.sql            data/faq.json  data/faq_eval.json  data/finetune.jsonl  data/scenarios.json
-tests/                    docs/flow.md  docs/integration.md  docs/results.md
+tests/  scripts/          docs/databases.md  docs/results.md  docs/flow  docs/integration
 requirements.txt  .env.example  .gitignore  README.md  SPEC.md
 ```
 
@@ -347,42 +348,15 @@ The dashboard has four sections: call simulator with free text, schedule before 
 
 The dashboard and tests call the same `runner` functions. No business logic in `app.py`.
 
-## 15. Build gates
+## 15. Checks
 
-Work one gate at a time. Report changed files, exact checks and observed results. Stop after Gate 1 for review. A missing credential is a blocker for the relevant live check only. Complete independent checks and list what remains. Use local commits only if requested. Never send email or publish externally without explicit instruction.
+1. `check` proves the package imports, a PostgreSQL read and write, a MongoDB upsert and read, one live structured Sarvam reply, one document and query embedding pair, and LangSmith tracing. It prints PASS, FAIL or BLOCKED. A check that did not run is never PASS. A missing credential blocks only the live check that needs it.
+2. `demo V01` proves one call end to end with the real prompt, key 1 and the Hinglish example in section 9: LangGraph nodes, LangChain validation, a PostgreSQL confirmation, a MongoDB transcript and a trace.
+3. `day` plays the whole of section 9 and compares the result with it.
+4. `traces` makes one successful live trace and one labelled injected timeout.
+5. A clean install that follows only the README must work.
 
-### Gate 1 walkthrough
-
-1. Inspect the project and Python environment. On Windows check `docker version` and `docker compose version` if available. Prefer configured database URLs. No Docker installation is required. Keep the project on the chosen drive.
-2. Verify package imports, a PostgreSQL read/write in a dedicated mock schema, a MongoDB upsert/read, a live structured Sarvam response, one document/query embedding pair and LangSmith tracing. Do not print secrets.
-3. Prove V01 end to end with the real prompt, key 1 and the Hinglish example in section 9. Use actual LangGraph nodes, LangChain validation, a PostgreSQL confirmation, a MongoDB transcript and a trace. Read back the slot and transcript. Provide evidence for each check.
-4. Stop. Defer the remaining cases, dashboard and audio. Use the schedule below as targets.
-
-### Checkpoints
-
-| Gate | By (IST) | Done when |
-|---|---|---|
-| 1 | 27 Dec, 11 PM | Databases, LangSmith, one Sarvam chat call and one Sarvam embedding call work. V01 runs through all three agents and appears in LangSmith |
-| 2 | 28 Dec, 1 PM | Rules and commit transaction pass, including race and replay |
-| 3 | 28 Dec, 6 PM | FAQ gate passes. All 8 cases pass with the fake model, then live |
-| 4 | 28 Dec, 10 PM | Dashboard works. The full day matches section 9 |
-| 5 | 29 Dec, 10 AM | Clean install from the README. Results, JSONL, flow and integration pages match the code |
-| 6 | 29 Dec, 12 PM | Video recorded, both trace links open in a signed-out window |
-| 7 | 29 Dec, 4 PM | Rehearse the review and prepare the original-thread reply for Shreekumar B to send |
-
-**Voice step, after gate 4, 90 minutes at most.** Record with `st.audio_input`, transcribe with Sarvam, pass the text to the same `run_turn` function, and play the reply with Sarvam speech. Text input stays as the fallback. Graph and rules do not change. If the voice step works, use it for one call in the video.
-
-If time runs short, cut voice, then dashboard polish. A manual outbox drain is sufficient. Preserve the required tests, diagrams, working databases, results and traces.
-
-### Three-minute video and review
-
-- **0:00–0:30** Show the initial day, menu and V01 extraction in Hinglish.
-- **0:30–1:00** Demonstrate V07 losing the 09:00 option, accepting 16:00 and W03 receiving the old slot. Show the unchanged schedule on replay.
-- **1:00–1:25** Contrast a known inspection fee with an unsupported repair total. Show the non-blocking ticket alongside a held safety case.
-- **1:25–1:55** Show the schema, actual schedule SQL and final counts. Open a MongoDB call document and run the handoff query.
-- **1:55–2:25** Show one full handoff: V02 is on hold, a person confirms it, the graph resumes and the schedule changes to confirmed. Do this after the day-end snapshot, so the section 9 counts still hold.
-- **2:25–3:00** Show the eight measured outcomes, successful and failed traces, flow diagram, one-page design and ten JSONL samples.
-- In the 20-minute review, explain why the model cannot assign slots, why a ticket need not block dispatch, what happens after a duplicate event, and how to recover if MongoDB is offline. Include setup, database rationale, commands, limitations and links in the README.
+Keep failed runs in the results files. Never print, trace or commit secrets.
 
 ## 16. Out of scope
 

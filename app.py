@@ -9,22 +9,8 @@ import uuid
 import pandas as pd
 import streamlit as st
 
-from shramii import replies, runner, seed, views
-
-STATUS = {"booked": "Booked, not confirmed", "confirmed": "Confirmed", "held": "On hold", "cancelled": "Cancelled",
-          "open": "Open"}
-COLOURS = {"Confirmed": "#d8f0dd", "On hold": "#fde6c8", "Open": "#e8eaed"}
-WANTS = {"confirm": "Confirm or say yes", "cancel": "Cancel", "reschedule": "Change the time or day",
-         "not_available": "Will not be home", "question": "Ask a question", "opt_out": "No more calls",
-         "give_details": "Give details", "unclear": "Not clear"}
-UNDERSTOOD = {"appliance": "Appliance", "problem": "Problem", "landmark": "Nearby place", "time_phrase": "Time, in their words",
-              "requested_window": "Visit time", "other_day": "Another day", "question": "Question"}
-LANGUAGES = {"en": "English", "hi": "Hindi", "hinglish": "Hinglish"}
-ACTIONS = {"confirm": "Confirm the visit", "confirm_safe": "Checked and safe: confirm the visit",
-           "cancel": "Cancel the visit", "close": "Close this ticket"}
-CALL_REFUSED = {"suppressed": "This customer asked not to be called. The call was refused before dialling.",
-                "held": "This visit is on hold. A person has to decide first: see Human review.",
-                "cancelled": "This visit is cancelled, so there is nothing to call about."}
+from shramii import day, replies, runner, seed, views
+from shramii.labels import ACTIONS, CALL_REFUSED, COLOURS, LANGUAGES, STATUS, UNDERSTOOD, WANTS
 
 
 def attempt(action, *args):
@@ -39,10 +25,37 @@ def attempt(action, *args):
 
 # Button handlers
 
-def reset_day():
-    if attempt(seed.seed):
-        for key in ("call", "resolved", "confirm_reset", "evidence"):
+def fresh_start(action) -> dict | None:
+    """Run an action that reloads the demo, and forget everything the page showed before."""
+    result = attempt(action)
+    if result:
+        for key in ("call", "resolved", "refused", "evidence", "notice"):
             st.session_state.pop(key, None)
+    return result
+
+
+def run_full_day():
+    report = fresh_start(day.run_day)
+    if report:
+        n = report["counts"]
+        st.session_state["notice"] = (f"All {len(report['calls'])} calls are done and the day is closed: "
+                                      f"{n['confirmed']} confirmed, {n['held']} on hold, {n['open']} open.")
+        st.session_state["section"] = "Schedule"
+
+
+# Buttons that clear the demo, so they ask first: label, warning, yes, action
+ASK_FIRST = {
+    "reset": ("Reset demo day", "This clears every call, ticket and booking change and loads the starting day again.",
+              "Yes, reset", lambda: fresh_start(seed.seed)),
+    "day": ("Run full day (scripted)", "This resets the demo, then plays every call with scripted customers and closes "
+            "the day. It takes a few seconds.", "Yes, run it", run_full_day),
+}
+
+
+def answer(name: str | None):
+    st.session_state.pop("asking", None)
+    if name:
+        ASK_FIRST[name][3]()
 
 
 def start_call(visit_id: str):
@@ -181,29 +194,29 @@ def call_simulator():
             draw_understanding(turns[-1])
 
 
-def schedule(day: dict):
+def schedule(today: dict):
     start = views.starting_grid()
     st.subheader("Before the calls")
     draw_grid(start)
     st.subheader("Now")
-    draw_grid(day["grid"], compare_with=start)
+    draw_grid(today["grid"], compare_with=start)
     left, right = st.columns(2, gap="large")
     with left:
         st.subheader("Waiting list")
         st.table(pd.DataFrame([{"Customer": w["waitlist_id"], "Accepts": w["accepts"], "Status": w["status"].title(),
-                                "Reason": w["reason"] or "Waiting for a slot"} for w in day["waitlist"]]).set_index("Customer"))
+                                "Reason": w["reason"] or "Waiting for a slot"} for w in today["waitlist"]]).set_index("Customer"))
     with right:
         st.subheader("Send a technician")
         st.caption("Confirmed visits only")
         rows = [{"Technician": r["technician"], "Time": r["starts"], "Visit": r["visit_id"], "Nearby place": r["landmark"]}
-                for r in day["rows"] if r["status"] == "confirmed"]
+                for r in today["rows"] if r["status"] == "confirmed"]
         if rows:
             st.dataframe(pd.DataFrame(rows).fillna("-"), hide_index=True)
         else:
             st.write("No visit is confirmed yet.")
     with st.expander("Reason for every visit and open slot"):
-        st.dataframe(pd.DataFrame([*day["visits"], *({"visit_id": f"{s['technician']} {s['starts']}", "status": "open",
-                                                     "reason": s["reason"]} for s in day["open_slots"])]).fillna("Not called yet"),
+        st.dataframe(pd.DataFrame([*today["visits"], *({"visit_id": f"{s['technician']} {s['starts']}", "status": "open",
+                                                     "reason": s["reason"]} for s in today["open_slots"])]).fillna("Not called yet"),
                      hide_index=True, height="content")
 
 
@@ -236,7 +249,7 @@ def evaluation():
     latest = views.results()
     st.subheader("The eight cases, plus V01 and V10")
     if latest["rows"]:
-        st.caption(f"{latest['title']}, from docs/results.md. Live means the real AI model.")
+        st.caption(f"{latest['title']}, from docs/results_raw.md. Live means the real AI model.")
         st.dataframe(pd.DataFrame(latest["rows"]), hide_index=True, height="content")
     else:
         st.info("No results yet. Run: python -m shramii.cli evaluate")
@@ -253,7 +266,7 @@ def evaluation():
         st.markdown("**MongoDB: cases sent to a person**")
         st.code(views.HANDOFF_QUERY, language="javascript")
         st.dataframe(pd.DataFrame(found["handoffs"]), hide_index=True)
-        st.markdown("**MongoDB: one saved call**")
+        st.markdown("**MongoDB: the saved call with the most turns**")
         if found["call"]:
             st.json(found["call"], expanded=2)
         else:
@@ -262,27 +275,32 @@ def evaluation():
 
 def main():
     st.set_page_config(page_title="Shramii call desk", layout="wide")
-    title, button = st.columns([5, 1], vertical_alignment="bottom")
+    title, *buttons = st.columns([4, 1.3, 1], vertical_alignment="bottom")
     title.title("Shramii call desk")
-    button.button("Reset demo day", on_click=lambda: st.session_state.update(confirm_reset=True), key="reset")
-    if st.session_state.get("confirm_reset"):
-        st.warning("This clears every call, ticket and booking change in the demo and loads the starting day again.")
+    for column, name in zip(buttons, ("day", "reset")):
+        column.button(ASK_FIRST[name][0], on_click=lambda n=name: st.session_state.update(asking=n), key=name)
+    asking = st.session_state.get("asking")
+    if asking:
+        st.warning(ASK_FIRST[asking][1])
         yes, no, _ = st.columns([1, 1, 4])
-        yes.button("Yes, reset", on_click=reset_day, type="primary", key="reset_yes")
-        no.button("Keep it", on_click=lambda: st.session_state.pop("confirm_reset"), key="reset_no")
+        yes.button(ASK_FIRST[asking][2], on_click=answer, args=(asking,), type="primary", key="yes")
+        no.button("Keep it", on_click=answer, args=(None,), key="no")
+    if st.session_state.get("notice"):
+        st.success(st.session_state["notice"])
     if st.session_state.get("problem"):
         st.error(st.session_state["problem"])
     try:
-        day = views.overview()
+        today = views.overview()
         for column, (label, value) in zip(st.columns(4), [
-                ("Service date", f"{day['service_date']:%d %b %Y}"), ("Confirmed", day["counts"]["confirmed"]),
-                ("On hold", day["counts"]["held"]), ("Open slots", day["counts"]["open"])]):
+                ("Service date", f"{today['service_date']:%d %b %Y}"), ("Confirmed", today["counts"]["confirmed"]),
+                ("On hold", today["counts"]["held"]), ("Open slots", today["counts"]["open"])]):
             column.metric(label, value)
-        calls, table, review, results = st.tabs(["Call simulator", "Schedule", "Human review", "Evaluation"])
+        calls, table, review, results = st.tabs(["Call simulator", "Schedule", "Human review", "Evaluation"],
+                                                 key="section", on_change="rerun")
         with calls:
             call_simulator()
         with table:
-            schedule(day)
+            schedule(today)
         with review:
             human_review()
         with results:

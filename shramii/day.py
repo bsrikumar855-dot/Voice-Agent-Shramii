@@ -2,7 +2,7 @@
 
 import json
 
-from shramii import config, mongo, runner, store, views
+from shramii import config, mongo, runner, seed, store, views
 from shramii.models import CustomerReply
 
 EMPTY = dict(intent="unclear", appliance=None, problem=None, landmark=None, time_phrase=None, requested_window=None,
@@ -85,6 +85,13 @@ def finalize_day() -> dict:
         bookings.write_day_reasons(run["service_date"])
         mongo.send_outbox(conn, mongo.database(client))
         return {"held_now": held_now, **views.report(conn)}
+
+
+def run_day(live: bool = False) -> dict:
+    """Reset the demo, place every call and close the day."""
+    seed.seed()
+    calls = place_all_calls(live)
+    return {"calls": calls, **finalize_day()}
 
 
 def compare(report: dict) -> list[str]:

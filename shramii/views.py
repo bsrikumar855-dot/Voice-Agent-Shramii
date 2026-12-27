@@ -18,6 +18,10 @@ DOUBLE_CLICK_SECONDS = 1.0  # the dashboard ignores the same button pressed agai
 HANDOFF_QUERY = 'db.decision_logs.find({route: "human"}, {visit_id: 1, reason: 1, priority: 1})'
 
 
+LONGEST_CALL = [{"$addFields": {"n": {"$size": {"$objectToArray": "$turns"}}}}, {"$sort": {"n": -1, "_id": 1}},
+                {"$limit": 1}, {"$project": {"n": 0}}]
+
+
 def schedule(conn) -> list[dict]:
     return conn.execute(SCHEDULE_SQL).fetchall()
 
@@ -89,14 +93,11 @@ def review_queue() -> list[dict]:
 
 
 def results() -> dict:
-    """The latest run in docs/results.md, exactly as it was written."""
-    path = config.ROOT / "docs" / "results.md"
-    if not path.exists():
-        return {"title": None, "rows": []}
-    latest = path.read_text(encoding="utf-8").split("\n## ")[-1]
-    lines = [line for line in latest.split("\n### ")[0].splitlines() if line.startswith("| ")]
-    cells = [[c.strip() for c in line.strip("| ").split("|")] for line in lines]
-    return {"title": latest.splitlines()[0], "rows": [dict(zip(cells[0], row)) for row in cells[1:]] if cells else []}
+    """The latest run in docs/results_raw.md, exactly as it was written."""
+    from shramii.evaluate import read_runs
+
+    runs = read_runs()
+    return runs[-1] if runs else {"title": None, "rows": []}
 
 
 def evidence() -> dict:
@@ -107,7 +108,7 @@ def evidence() -> dict:
         db = mongo.database(client)
         return {"schedule": rows,
                 "handoffs": list(db.decision_logs.find({"route": "human"}, {"visit_id": 1, "reason": 1, "priority": 1})),
-                "call": db.calls.find_one(sort=[("_id", 1)])}
+                "call": next(iter(db.calls.aggregate(LONGEST_CALL)), None)}
 
 
 def explain(error: Exception) -> str:
