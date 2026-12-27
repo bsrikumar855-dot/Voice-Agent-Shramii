@@ -1,4 +1,4 @@
-"""Command line: check, seed, demo, replay, tickets, resolve, retry-logs, faq-eval, extract-eval, evaluate."""
+"""Command line: check, seed, demo, replay, tickets, resolve, retry-logs, day, schedule, faq-eval, extract-eval, evaluate."""
 
 import argparse
 import json
@@ -90,6 +90,49 @@ def replay(visit_id: str) -> int:
     return 0 if same else 1
 
 
+def _table(rows: list[dict]) -> None:
+    if not rows:
+        return print("  none")
+    widths = {k: max(len(k), *(len(str(r[k] or "-")) for r in rows)) for k in rows[0]}
+    for row in [dict(zip(widths, widths)), *rows]:
+        print("  " + "  ".join(str(row[k] or "-").ljust(w) for k, w in widths.items()).rstrip())
+
+
+def schedule() -> int:
+    from shramii import store, views
+
+    with store.connect() as conn:
+        rows = views.schedule(conn)
+    print("Schedule by technician")
+    _table([{k: r[k] for k in ("technician", "starts", "visit_id", "customer", "status", "reason")} for r in rows])
+    print("\nSend a technician (confirmed visits only)")
+    _table([{k: r[k] for k in ("technician", "starts", "visit_id", "customer", "landmark")}
+            for r in rows if r["status"] == "confirmed"])
+    return 0
+
+
+def day(live: bool) -> int:
+    from shramii import day as full_day
+    from shramii.seed import seed
+
+    print(f"Seeded run {seed()['run_id']}. {'Live model.' if live else 'Scripted model.'}\n")
+    for call in full_day.place_all_calls(live):
+        last = call["turns"][-1] if call["turns"] else None
+        print(f"{call['visit_id']} attempt {call['attempt']}: {call['status']}, {len(call['turns'])} turns, "
+              f"{_state(last['after']) if last else 'not dialled'}")
+    report = full_day.finalize_day()
+    print(f"\nClosed the day. Held because nobody confirmed them: {', '.join(report['held_now']) or 'none'}\n")
+    schedule()
+    for title, key in (("Every visit", "visits"), ("Open slots", "open_slots"), ("Waiting list", "waitlist")):
+        print(f"\n{title}")
+        _table(report[key])
+    differences = full_day.compare(report)
+    counts = ", ".join(f"{n} {name}" for name, n in report["counts"].items())
+    print(f"\n{counts}")
+    print("\n".join(f"  differs: {line}" for line in differences) or "PASS  matches SPEC section 9")
+    return 1 if differences else 0
+
+
 def tickets() -> int:
     from shramii import handoffs, store
 
@@ -132,6 +175,9 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("demo", "replay"):
         command = commands.add_parser(name)
         command.add_argument("visit_id", choices=["V01", "V02", "V04", "V07", "V08"])
+    day_cmd = commands.add_parser("day", help="reset the demo, place every call, then close the day")
+    day_cmd.add_argument("--live", action="store_true", help="use the real model and FAQ search")
+    commands.add_parser("schedule", help="the schedule by technician, and confirmed visits only")
     commands.add_parser("tickets", help="open tickets and queued retries")
     resolve_cmd = commands.add_parser("resolve", help="a person's action on a ticket")
     resolve_cmd.add_argument("handoff_id", type=int)
@@ -161,6 +207,10 @@ def main(argv: list[str] | None = None) -> int:
             return demo(args.visit_id)
         if args.command == "replay":
             return replay(args.visit_id)
+        if args.command == "day":
+            return day(args.live)
+        if args.command == "schedule":
+            return schedule()
         if args.command == "tickets":
             return tickets()
         if args.command == "resolve":

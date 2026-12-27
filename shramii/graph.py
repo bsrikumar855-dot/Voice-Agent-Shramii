@@ -10,7 +10,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from shramii import extraction, guardrails, handoffs, mongo, replies, words
-from shramii.decision import current_slot, decide, merge_reply
+from shramii.decision import asks_time, current_slot, decide, merge_reply
 
 
 class CallState(TypedDict, total=False):
@@ -70,7 +70,7 @@ def build_graph(store, model, mongo_db, checkpointer, faq):
         ).model_dump()
         said = state["event"]["value"]
         details, time = merge_reply(state["details"], state["time"], reply, said, state.get("offered") or [],
-                                    slot and slot["window_start"])
+                                    slot and slot["window_start"], asks_time(state["pending"], state.get("check")))
         language = words.reply_language(said, reply["language"], state["language"])
         update = {"reply": reply, "details": details, "time": time, "language": language}
         if reply["question"]:

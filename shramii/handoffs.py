@@ -7,6 +7,9 @@ from shramii import mongo, words
 # What a person may do, by kind of ticket.
 CHANGES = {"confirm": "confirm", "confirm_safe": "confirm", "cancel": "cancel", "close": "none"}
 
+DONE = {"confirm": "confirmed", "confirm_safe": "checked as safe and confirmed", "cancel": "cancelled",
+        "close": "ticket closed"}
+
 
 def allowed_actions(ticket: dict) -> list[str]:
     """There is no "keep on hold": an unresolved ticket simply stays open."""
@@ -28,7 +31,7 @@ def apply(store, mongo_db, event_id: str, trace_id: str | None = None) -> dict:
     visit = store.visit(event["visit_id"])
     proposal = {
         "action": f"person_{action}", "reason_code": "human_resolution",
-        "reason": f"{event['visit_id']} {action} by a person on ticket {request['handoff_id']}.",
+        "reason": f"{event['visit_id']} {DONE[action]} by a person (ticket {request['handoff_id']}).",
         "change": CHANGES[action], "resolve": request, "priority": ticket["priority"],
         "blocks_visit": False, "say": [],
     }

@@ -3,9 +3,9 @@
 Calls tomorrow's repair customers, collects details and updates the schedule. All data is mock data.
 [SPEC.md](SPEC.md) is the source of truth.
 
-**Built so far (Gate 3):** every rule in section 4, the single commit transaction with waiting-list
-promotion, human tickets with resume, the failure paths, the FAQ search and the evaluation.
-There is no full-day runner, dashboard or voice yet.
+**Built so far (Gate 4):** every rule in section 4, the single commit transaction with waiting-list
+promotion, human tickets with resume, the failure paths, the FAQ search, the evaluation, the full
+day and the dashboard. There is no voice yet.
 
 ## Setup (Windows, Python 3.11 or 3.12)
 
@@ -46,7 +46,33 @@ Stop:
 PostgreSQL listens on `127.0.0.1:5433` with a generated password. MongoDB listens on
 `127.0.0.1:27018` without a password, which is acceptable only for mock data on your own machine.
 
+## Dashboard
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+It opens on `127.0.0.1` only. Four sections: call simulator, schedule before and after, human review,
+and evaluation with database evidence. Free text is read by the live model. Pictures are in
+[docs/screens](docs/screens).
+
 ## Run
+
+The whole mock day, from a clean start to one reason for every visit, slot and waiting customer:
+
+```powershell
+.\.venv\Scripts\python.exe -m shramii.cli day
+```
+
+The same day with the live model and FAQ search:
+
+```powershell
+.\.venv\Scripts\python.exe -m shramii.cli day --live
+```
+
+```powershell
+.\.venv\Scripts\python.exe -m shramii.cli schedule
+```
 
 ```powershell
 .\.venv\Scripts\python.exe -m shramii.cli check
@@ -97,6 +123,10 @@ Each command adds a numbered run and never rewrites an earlier one, so failures 
 | `python -m shramii.cli faq-eval` | FAQ gate; `--holdout` uses questions never used for tuning | [docs/faq_results.md](docs/faq_results.md) |
 | `python -m shramii.cli extract-eval` | 15 live extraction samples, by field | [docs/extraction_results.md](docs/extraction_results.md) |
 
+The FAQ and extraction questions were committed before the search code, in commit `609a52b`
+(27 Dec 2026, 20:27 IST), and have not been edited since. `data/faq_holdout.json` came later and was
+never used for tuning.
+
 `evaluate` uses its own `shramii_eval_*` schemas, so the demo data is not touched.
 
 `seed` resets only the `shramii` data. `pytest` uses a scripted model and its own `shramii_test`
@@ -120,3 +150,18 @@ A question goes to the FAQ search: entries are embedded once, the top three go t
 returns one entry ID or `NONE`. The agent reads out the stored text, never the model's words.
 
 Each input has a stable event ID, so delivering it again changes nothing.
+
+## Known gaps
+
+The word checks in `words.py` are deliberately not extended any further. No list covers every
+sentence, so the safety net is one yes/no question and then a person.
+
+- A refusal with no "no" in it, such as "4 baje office mein rahunga", passes if the model also misreads it.
+- Nonsense at the menu can be read as "confirm". It only leads to a question when details are missing,
+  but a promoted visit already has its details, so it could be confirmed.
+- "Cancel every visit" cancels that caller's own visit. It can never touch anyone else's.
+- When a safety or opt-out rule answers before the model, an English sentence from a customer whose
+  saved language is Hindi gets a Hinglish reply.
+- Safety phrases lean towards a person: some harmless sentences will be flagged as urgent.
+- The model is not fully repeatable, even at temperature 0.
+- The backup embedding model has only been tested with stand-ins.

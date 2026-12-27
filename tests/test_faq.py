@@ -136,3 +136,9 @@ def test_finetune_lines():
 @pytest.mark.parametrize("field", ["en", "hi", "hinglish", "covers", "title"])
 def test_every_entry_is_complete(field):
     assert len(ENTRIES) == 12 and all(e[field] for e in ENTRIES)
+
+
+def test_the_visit_fee_note_includes_the_charge_for_coming():
+    covers, excluded = next(e for e in ENTRIES if e["id"] == "visit_fee")["covers"].split("Does not cover:")
+    assert all(word in covers.lower() for word in ("charge", "come", "visit", "inspection"))
+    assert "how much" not in excluded.lower()  # this is what made the model refuse a clear visit question

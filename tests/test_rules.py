@@ -106,7 +106,10 @@ def test_rule_7_vague_time():
     assert (first.change, first.pending, first.offered) == ("none", "time_choice", ["09:00", "16:00"])
     second = run(value="maybe", model=reply(intent="unclear", time_phrase="maybe", requested_window=None),
                  pending="time_choice", offered=first.offered, counts=first.counts)
-    assert codes(second) == ["vague_time"]
+    assert (second.change, second.check["change"]) == ("none", "keep")
+    third = run(value="dekhte hain", model=reply(intent="unclear", **NO_TIME), pending="check", check=second.check,
+                counts=second.counts)
+    assert codes(third) == ["unclear_check"]
 
 
 def test_no_open_window_still_makes_a_whole_sentence():
@@ -128,7 +131,7 @@ def test_two_offers_and_an_unclear_answer_never_reuse_an_old_window():
     decision = run(model=reply(intent="confirm", **NO_TIME), pending="time_choice",
                    offered=["09:00", "16:00"], counts={"time": 1},
                    time={"time_phrase": "9 baje", "requested_window": "09:00"})
-    assert codes(decision) == ["vague_time"]
+    assert (decision.change, decision.pending) == ("none", "check")
 
 
 @pytest.mark.parametrize("words", ["Haan, woh theek hai", "ok fine", "ठीक है", "pehle wala", "keep it", "subah wala"])
@@ -224,9 +227,9 @@ def test_guardrail_near_misses(text):
     assert not any(guardrails.check(text).values())
 
 
-def test_cross_field_check_rejects_a_window_without_a_phrase():
+def test_cross_field_check_rejects_a_question_intent_without_a_question():
     with pytest.raises(ValidationError):
-        reply(time_phrase=None)
+        reply(intent="question", question=None)
 
 
 def test_model_is_tried_twice_in_total():

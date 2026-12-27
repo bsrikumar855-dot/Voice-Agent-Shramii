@@ -174,8 +174,8 @@ def test_unresolved_case_3(demo_day):
 
 def test_unresolved_case_4(demo_day):
     call = Call("V08", reply(time_phrase="after lunch, maybe", requested_window=None),
-                said("unclear", time_phrase="dekhte hain"))
-    for value in ("1", "AC leaking, come after lunch maybe", "dekhte hain"):
+                said("unclear", time_phrase="dekhte hain"), said("unclear"))
+    for value in ("1", "AC leaking, come after lunch maybe", "dekhte hain", "pata nahi"):
         call.send(value)
     assert where("V08") == ("held", "Bala", "14:00")
     assert len(tickets("V08")) == 1

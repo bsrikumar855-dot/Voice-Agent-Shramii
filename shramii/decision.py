@@ -47,13 +47,19 @@ def open_windows(slots: list[dict]) -> list[str]:
     return sorted({s["window_start"] for s in slots if s["visit_id"] is None})
 
 
-def check_time(reply: dict, said: str, offered: list, current: str | None) -> tuple[str | None, dict | None]:
+def read_times(reply: dict, said: str, asked_time: bool) -> tuple[set[str], set[str]]:
+    """A bare number is a time only if we just asked about one, or the model also found one."""
+    return words.read_times(said, bare=bool(asked_time or reply.get("requested_window") or reply.get("time_phrase")))
+
+
+def check_time(reply: dict, said: str, offered: list, current: str | None,
+               asked_time: bool = False) -> tuple[str | None, dict | None]:
     """Compare the model's window with the customer's own words.
 
     Returns the window both support, or a doubt: {"window": the one to ask about, or None}.
     """
     window, vague = reply.get("requested_window"), reply.get("time_phrase")
-    wanted, refused = words.read_times(said)
+    wanted, refused = read_times(reply, said, asked_time)
     if wanted == {words.UNKNOWN}:
         return None, None  # an hour we never visit at: treated as a vague time
     if wanted:
@@ -69,11 +75,13 @@ def check_time(reply: dict, said: str, offered: list, current: str | None) -> tu
         return offered[0], None
     if window and window == current and accepts and not offered:
         return window, None
+    if window == current and not offered and not vague:
+        return None, None  # the model only repeated the booking
     return None, {"window": window} if window else None
 
 
 def merge_reply(details: dict, time: dict, reply: dict, said: str, offered: list,
-                current: str | None) -> tuple[dict, dict]:
+                current: str | None, asked_time: bool = False) -> tuple[dict, dict]:
     """Keep what was said before unless the customer replaces or withdraws it.
 
     A window is only remembered when the customer's words support it.
@@ -82,15 +90,20 @@ def merge_reply(details: dict, time: dict, reply: dict, said: str, offered: list
     time = dict(time)
     if reply.get("intent") in ("cancel", "not_available"):
         time.update(time_phrase=None, requested_window=None)
-    window, doubt = check_time(reply, said, offered, current)
+    window, doubt = check_time(reply, said, offered, current, asked_time)
     if doubt:
         time.update(time_phrase=None, requested_window=None)  # the yes/no question settles it
-    elif window or reply.get("time_phrase") or words.read_times(said)[0]:
+    elif window or reply.get("time_phrase") or read_times(reply, said, asked_time)[0]:
         # A new phrase replaces the old window, even when it is vague (null).
         time.update(time_phrase=reply.get("time_phrase") or said, requested_window=window)
     if reply.get("other_day"):
         time["other_day"] = reply["other_day"]
     return details, time
+
+
+def asks_time(pending: str | None, check: dict | None) -> bool:
+    """Whether the agent's last sentence offered or asked for a time."""
+    return pending == "time_choice" or (pending == "check" and (check or {}).get("change") in ("time", "keep"))
 
 
 class _Turn:
@@ -115,7 +128,9 @@ class _Turn:
         self.current = slot["window_start"] if slot else None
         self.open = open_windows(slots)
         self.check = state.get("check") or {}
-        self.window, self.doubt = check_time(self.reply, self.value, self.offered, self.current) \
+        asked = asks_time(self.pending, self.check)
+        self.wanted, self.refused = read_times(self.reply, self.value, asked)
+        self.window, self.doubt = check_time(self.reply, self.value, self.offered, self.current, asked) \
             if self.kind == "text" and self.reply else (None, None)
 
     @property
@@ -257,7 +272,7 @@ def _keypress(t: _Turn) -> Decision:
 def _answer_check(t: _Turn) -> Decision:
     """The answer to our own yes/no question is read from the words, not from the model."""
     said, change = t.value, t.check.get("change")
-    wanted = words.read_times(said)[0] - {words.UNKNOWN}
+    wanted = t.wanted - {words.UNKNOWN}
     t.counts.pop("check", None)
     if len(wanted) == 1:
         return t.with_window(wanted.pop())
@@ -280,7 +295,7 @@ def _cancel_check(t: _Turn, new_time: bool) -> Decision | None:
                or (words.is_plain_no(said) and not words.names_cancel(said)))
     if objects and not wants_time:
         return t.kept()
-    if not objects and not words.has_no(said) and not words.read_times(said)[0] and (
+    if not objects and not words.has_no(said) and not t.wanted and (
             words.is_clear_yes(said) or words.asks_to_cancel(said)):
         return t.cancel("pressed 2 and said yes")
     if wants_time:
@@ -306,7 +321,7 @@ def _text(t: _Turn) -> Decision:
     reply, said = t.reply, t.value
     intent = reply.get("intent", "unclear")
     new_details = any(reply.get(k) for k in ("appliance", "problem", "landmark"))
-    new_time = bool(reply.get("time_phrase") or reply.get("other_day") or words.read_times(said)[0])
+    new_time = bool(reply.get("time_phrase") or reply.get("other_day") or t.wanted)
     question_only = intent == "question" and not new_details and not new_time
     if intent == "not_available" or words.says_away(said):
         t.counts["away"] = 1
@@ -369,9 +384,11 @@ def _schedule(t: _Turn, intent: str) -> Decision:
         # Only this reply counts: an earlier window must not be reused after an offer.
         window, vague = t.window, False
         if not window:
-            if t.current not in t.offered and (words.is_plain_no(t.value) or words.read_times(t.value)[1]):
-                return t.ask_check("keep")  # refused the only opening: offer to keep what they have
-            return t.hold("vague_time", "did not pick one of the offered times.")
+            # Unclear: one yes/no question before a hold. After a refusal, ask about the time they have.
+            refused = words.is_plain_no(t.value) or t.refused
+            if len(t.offered) == 1 and t.offered[0] != t.current and not refused:
+                return t.ask_check("time", t.offered[0])
+            return t.ask_check("keep")
     else:
         window = t.time.get("requested_window")
         vague = bool(t.time.get("time_phrase")) and not window

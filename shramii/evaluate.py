@@ -8,6 +8,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from shramii import config, extraction, llm, rag
+from shramii.day import Scripted
 
 DOCS = config.ROOT / "docs"
 
@@ -120,20 +121,6 @@ def samples() -> int:
 # Scenarios: the state after every turn, scripted once and live three times
 
 LIVE_ROUNDS = 3
-EMPTY = dict(intent="unclear", appliance=None, problem=None, landmark=None, time_phrase=None, requested_window=None,
-             other_day=None, question=None, urgent=False, opt_out=False, language="hinglish")
-
-
-class _Scripted:
-    """Returns the scenario's replies in order."""
-
-    def __init__(self, turns: list[dict]):
-        self.replies = [t["model"] for t in turns if t.get("model")]
-
-    def invoke(self, messages):
-        from shramii.models import CustomerReply
-
-        return CustomerReply(**{**EMPTY, **self.replies.pop(0)})
 
 
 def _judge(expect: dict, turn: dict | None, seen: dict) -> dict:
@@ -174,7 +161,7 @@ def _play(scenario: dict, live: bool) -> list[dict]:
 
     seed()
     visit_id, rows = scenario["id"], []
-    model = None if live else _Scripted(scenario["turns"])
+    model = None if live else Scripted(scenario["turns"])
     with store.connect() as conn:
         original = conn.execute("SELECT technician_id, window_start FROM schedule WHERE visit_id = %s",
                                 (visit_id,)).fetchone()

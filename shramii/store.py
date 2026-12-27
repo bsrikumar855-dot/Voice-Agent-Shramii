@@ -4,6 +4,8 @@ commit_event is the only way a booking changes. Locks are always taken in this o
 event, visit, ticket, the day's schedule rows (technician, time), waiting-list row.
 """
 
+from contextlib import contextmanager
+
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -100,7 +102,57 @@ class BookingStore:
             (thread_id + ":",),
         ).fetchone() is not None
 
-    # The one write path
+    def last_attempt(self, visit_id: str) -> int:
+        """0 if this visit was never called."""
+        return self.conn.execute("SELECT COALESCE(max(attempt), 0) AS n FROM call_responses WHERE visit_id = %s",
+                                 (visit_id,)).fetchone()["n"]
+
+    def next_event_id(self, thread_id: str) -> str:
+        row = self.conn.execute("SELECT count(*) AS n FROM call_responses WHERE starts_with(event_id, %s)",
+                                (thread_id + ":",)).fetchone()
+        return f"{thread_id}:{row['n'] + 1}"
+
+    def finalize_count(self, visit_id: str) -> int:
+        return self.conn.execute("SELECT count(*) AS n FROM call_responses WHERE visit_id = %s AND kind = 'finalize'",
+                                 (visit_id,)).fetchone()["n"]
+
+    @contextmanager
+    def call_lock(self, thread_id: str):
+        """One event at a time per call. The database releases it if this process dies."""
+        self.conn.execute("SELECT pg_advisory_lock(hashtextextended(%s, 0))", (thread_id,))
+        try:
+            yield
+        finally:
+            self.conn.execute("SELECT pg_advisory_unlock(hashtextextended(%s, 0))", (thread_id,))
+
+    def write_day_reasons(self, day) -> None:
+        """One reason for every open slot and everyone still waiting. Running it again changes nothing."""
+        with self.conn.transaction():
+            self._lock_schedule(day)
+            waiting = self.conn.execute(
+                """SELECT waitlist_id, position, status, to_char(accepted_window, 'HH24:MI') AS w
+                   FROM waitlist ORDER BY position FOR UPDATE""").fetchall()
+            for slot in self.conn.execute(
+                "SELECT technician_id, window_start, to_char(window_start, 'HH24:MI') AS w FROM schedule"
+                " WHERE service_date = %s AND visit_id IS NULL AND open_reason = 'open at seeding'", (day,)
+            ).fetchall():
+                takers = [r["waitlist_id"] for r in waiting if r["status"] == "waiting" and r["w"] == slot["w"]]
+                why = f"{', '.join(takers)} could take it" if takers else f"nobody waiting accepts {slot['w']}"
+                self.conn.execute(
+                    """UPDATE schedule SET open_reason = %s
+                       WHERE technician_id = %s AND service_date = %s AND window_start = %s""",
+                    (f"never booked; {why}", slot["technician_id"], day, slot["window_start"]))
+            for row in waiting:
+                if row["status"] != "waiting":
+                    continue
+                ahead = next((r["waitlist_id"] for r in waiting if r["status"] == "promoted" and r["w"] == row["w"]), None)
+                why = (f"the freed {row['w']} slot went to {ahead}, who was ahead" if ahead
+                       else f"accepts only {row['w']}, and no {row['w']} slot was released")
+                self.conn.execute("UPDATE waitlist SET reason = %s WHERE waitlist_id = %s AND reason IS DISTINCT FROM %s",
+                                  (f"{row['waitlist_id']} still waits: {why}.", row["waitlist_id"],
+                                   f"{row['waitlist_id']} still waits: {why}."))
+
+    # The one write path for bookings
 
     def commit_event(self, event_id: str, visit_id: str, proposal: dict, context: dict) -> dict:
         """Apply one event exactly once: booking, tickets, log records and outcome together."""
@@ -287,18 +339,18 @@ class BookingStore:
                 (f"freed by {leaving}; nobody waiting accepts {slot['window_start']}", *where))
             return None
         new_visit = waiting["waitlist_id"]
-        reason = f"{new_visit} promoted into {slot['window_start']}, freed by {leaving}; awaiting confirmation."
+        reason = f"{new_visit} promoted into {slot['window_start']}, freed by {leaving}"
         self.conn.execute(
             """INSERT INTO visits (visit_id, customer_id, service_date, reason, appliance, problem, landmark)
                VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-            (new_visit, waiting["customer_id"], day, reason, waiting["appliance"], waiting["problem"],
+            (new_visit, waiting["customer_id"], day, reason + "; not confirmed yet.", waiting["appliance"], waiting["problem"],
              waiting["landmark"]))
         self.conn.execute(
             """UPDATE schedule SET visit_id = %s, open_reason = NULL WHERE technician_id = %s
                AND service_date = %s AND window_start = %s""", (new_visit, *where))
         self.conn.execute(
             "UPDATE waitlist SET status = 'promoted', visit_id = %s, reason = %s WHERE waitlist_id = %s",
-            (new_visit, reason, new_visit))
+            (new_visit, reason + ".", new_visit))
         return new_visit
 
     def _window(self, visit_id: str) -> str | None:

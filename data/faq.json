@@ -5,7 +5,7 @@
     "en": "The inspection visit costs Rs 299. Repairs are not included.",
     "hi": "जाँच के लिए विज़िट का शुल्क 299 रुपये है। मरम्मत इसमें शामिल नहीं है।",
     "hinglish": "Inspection visit ka charge Rs 299 hai. Repair ismein shamil nahi hai.",
-    "covers": "Covers: the fixed charge for the technician to come and inspect. Does not cover: the cost of a repair, a part or the total bill, refunds, discounts, or a bare \"how much\" that does not say what for."
+    "covers": "Covers: the charge for the technician to come to the home, also called the visit, inspection or call-out charge. Does not cover: the cost of a repair, a part or the total bill, refunds, discounts, or a cost question that does not say what it is about."
   },
   {
     "id": "payment_methods",

@@ -49,7 +49,7 @@ Examples:
    time_phrase "दोपहर 11 से 1 बजे", requested_window "11:00", language hi
 "Lunch ke baad kabhi aa jaana, shayad."
 -> give_details, time_phrase "Lunch ke baad kabhi", requested_window null, language hinglish
-Windows offered: 09:00, 11:00. "sounds good"
+Windows offered: 09:00, 11:00. "hmm, okay then"
 -> confirm, time_phrase null, requested_window null, language en"""
 
 PROMPT = ChatPromptTemplate.from_messages([

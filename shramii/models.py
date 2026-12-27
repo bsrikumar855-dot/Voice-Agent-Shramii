@@ -20,8 +20,8 @@ class CustomerReply(BaseModel):
 
     @model_validator(mode="after")
     def cross_field_checks(self) -> "CustomerReply":
-        if self.requested_window and not self.time_phrase:
-            raise ValueError("requested_window needs the customer's time_phrase")
+        # A window without time words is fine ("yes" to an offer): decision.check_time tests it
+        # against what the customer actually said.
         if self.intent == "question" and not self.question:
             raise ValueError("intent 'question' needs a question")
         return self

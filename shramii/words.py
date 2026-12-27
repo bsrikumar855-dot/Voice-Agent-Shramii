@@ -92,11 +92,14 @@ def _read_clause(tokens: list[str]) -> list[tuple[bool, str, bool]]:
     return found
 
 
-def read_times(text: str) -> tuple[set[str], set[str]]:
-    """The windows the customer named, and the ones they refused ("4 baje nahi chalega")."""
+def read_times(text: str, bare: bool = True) -> tuple[set[str], set[str]]:
+    """The windows the customer named, and the ones they refused ("4 baje nahi chalega").
+
+    bare=False ignores numbers with no time marker, such as "flat no 4, near 2 temples".
+    """
     plain = normalise(text).translate(_DIGITS)
     found = [item for clause in re.split(r"[,;!?।]|\.(?!\d)", plain) for item in _read_clause(_TOKEN.findall(clause))]
-    if any(marked for marked, _, _ in found):
+    if not bare or any(marked for marked, _, _ in found):
         found = [item for item in found if item[0]]  # "2 AC, 4 baje": only the marked one is a time
     refused = {window for _, window, no in found if no}
     return {window for _, window, no in found if not no} - refused, refused

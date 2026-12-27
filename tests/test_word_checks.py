@@ -265,3 +265,58 @@ def test_every_cancel_in_the_log_was_backed_by_the_words(demo_day):
     call.send("1")
     call.send("Cancel mat karna")
     assert rows("SELECT 1 FROM visits WHERE status = 'cancelled'") == []
+
+
+# Gate 4, fix 1: an unclear reply to an offer gets one yes/no question before a hold
+@pytest.mark.parametrize("model_window", ["16:00", None])
+def test_sounds_good_after_one_offer_is_asked_about(demo_day, model_window):
+    call = offered_v07(said("confirm", time_phrase="Sounds good" if model_window else None,
+                            requested_window=model_window, language="en"), said("confirm"))
+    call.send("Sounds good")
+    not_moved_v07()
+    assert state("V07")["status"] == "booked" and tickets("V07") == []
+    assert "16:00" in call.last["agent_reply"]
+    call.send("yes")
+    assert where("V07") == ("confirmed", "Bala", "16:00")
+
+
+def test_an_unclear_reply_to_two_offers_is_asked_once_then_held(demo_day):
+    call = vague_v08(said("unclear"), said("unclear"))
+    call.send("dekhte hain")
+    assert where("V08") == ("booked", "Bala", "14:00") and "14:00" in call.last["agent_reply"]
+    call.send("pata nahi")
+    assert where("V08") == ("held", "Bala", "14:00") and len(tickets("V08")) == 1
+
+
+# Gate 4, fix 2: a bare number is a time only when a time is being discussed
+def test_an_address_is_not_a_time(demo_day):
+    call = Call("V01", reply(landmark="near 2 temples", time_phrase=None, requested_window=None, language="en"))
+    call.send("1")
+    call.send("My fridge is not cooling, flat no 4, near 2 temples")
+    assert "14:00" not in call.last["agent_reply"]
+    assert where("V01") == ("confirmed", "Asha", "09:00")
+
+
+def test_a_bare_number_still_answers_an_offer(demo_day):
+    call = vague_v08(said("confirm", time_phrase="2", requested_window="14:00"))
+    call.send("2", kind="text")
+    assert where("V08") == ("confirmed", "Bala", "14:00")
+
+
+@pytest.mark.parametrize("words", ["Sounds good", "yes please", "perfect"])
+def test_live_miss_a_yes_without_time_words_is_a_valid_reply(demo_day, words):
+    """Live, the model gave 16:00 with no time_phrase. That was rejected twice and the visit was held."""
+    call = offered_v07(said("confirm", time_phrase=None, requested_window="16:00", language="en"), said("confirm"))
+    call.send(words)
+    assert state("V07")["status"] != "held" and tickets("V07") == []
+    if where("V07")[2] != "16:00":
+        call.send("yes")
+    assert where("V07") == ("confirmed", "Bala", "16:00")
+
+
+def test_a_goodbye_that_repeats_the_booked_window_just_ends_the_call(demo_day):
+    call = Call("V01", reply(), said("confirm", time_phrase=None, requested_window="09:00"))
+    call.send("1")
+    call.send("Fridge thanda nahi, mandir ke paas, subah 9 baje")
+    call.send("bas dhanyavaad")
+    assert call.last["outcome"]["action"] == "call_ended" and where("V01")[0] == "confirmed"
