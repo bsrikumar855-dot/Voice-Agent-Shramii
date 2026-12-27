@@ -1,0 +1,98 @@
+[
+  {
+    "id": "visit_fee",
+    "title": "Visit and inspection fee",
+    "en": "The inspection visit costs Rs 299. Repairs are not included.",
+    "hi": "जाँच के लिए विज़िट का शुल्क 299 रुपये है। मरम्मत इसमें शामिल नहीं है।",
+    "hinglish": "Inspection visit ka charge Rs 299 hai. Repair ismein shamil nahi hai.",
+    "covers": "Covers: the fixed charge for the technician to come and inspect. Does not cover: the cost of a repair, a part or the total bill, refunds, discounts, or a bare \"how much\" that does not say what for."
+  },
+  {
+    "id": "payment_methods",
+    "title": "How to pay",
+    "en": "You can pay the technician by UPI, card or cash after the visit.",
+    "hi": "आप विज़िट के बाद तकनीशियन को यूपीआई, कार्ड या नकद से भुगतान कर सकते हैं।",
+    "hinglish": "Aap visit ke baad technician ko UPI, card ya cash se payment kar sakte hain.",
+    "covers": "Covers: which ways of paying are accepted and when to pay. Does not cover: how much to pay."
+  },
+  {
+    "id": "service_windows",
+    "title": "Visit times",
+    "en": "Technicians visit from 9 to 11, 11 to 1, 2 to 4 and 4 to 6.",
+    "hi": "तकनीशियन 9 से 11, 11 से 1, 2 से 4 और 4 से 6 बजे के बीच आते हैं।",
+    "hinglish": "Technician 9 se 11, 11 se 1, 2 se 4 aur 4 se 6 baje ke beech aate hain.",
+    "covers": "Covers: the visit times that exist in a day. Does not cover: whether a particular time is free."
+  },
+  {
+    "id": "appliances_covered",
+    "title": "Appliances we repair",
+    "en": "We repair fridges, washing machines, ACs, geysers and microwaves.",
+    "hi": "हम फ्रिज, वॉशिंग मशीन, एसी, गीज़र और माइक्रोवेव ठीक करते हैं।",
+    "hinglish": "Hum fridge, washing machine, AC, geyser aur microwave repair karte hain.",
+    "covers": "Covers: which kinds of appliance are repaired. Does not cover: buying, selling, exchanging or recommending appliances."
+  },
+  {
+    "id": "repair_warranty",
+    "title": "Warranty on repairs",
+    "en": "Repair work has a 30-day warranty.",
+    "hi": "मरम्मत के काम पर 30 दिन की वारंटी है।",
+    "hinglish": "Repair ke kaam par 30 din ki warranty hai.",
+    "covers": "Covers: whether and how long repair work is under warranty. Does not cover: the manufacturer's warranty."
+  },
+  {
+    "id": "cancellation_charge",
+    "title": "Cancelling a visit",
+    "en": "There is no charge for cancelling before the technician arrives.",
+    "hi": "तकनीशियन के पहुँचने से पहले रद्द करने पर कोई शुल्क नहीं है।",
+    "hinglish": "Technician ke pahunchne se pehle cancel karne par koi charge nahi hai.",
+    "covers": "Covers: whether cancelling a visit costs anything. Does not cover: refunds of money already paid."
+  },
+  {
+    "id": "spare_parts_quality",
+    "title": "Spare parts we use",
+    "en": "We use genuine spare parts and show them to you before fitting.",
+    "hi": "हम असली पुर्ज़े इस्तेमाल करते हैं और लगाने से पहले आपको दिखाते हैं।",
+    "hinglish": "Hum genuine spare parts use karte hain aur lagane se pehle aapko dikhate hain.",
+    "covers": "Covers: whether the parts used are genuine. Does not cover: the price or availability of a part."
+  },
+  {
+    "id": "technician_identity",
+    "title": "Technician identity card",
+    "en": "Every technician carries a photo identity card. Please ask to see it.",
+    "hi": "हर तकनीशियन के पास फोटो पहचान पत्र होता है। कृपया उसे देखने के लिए कहिए।",
+    "hinglish": "Har technician ke paas photo ID card hota hai. Aap use dekhne ke liye keh sakte hain.",
+    "covers": "Covers: how to know the technician is genuine. Does not cover: the name or number of a particular technician."
+  },
+  {
+    "id": "someone_at_home",
+    "title": "Being at home",
+    "en": "An adult must be at home during the visit.",
+    "hi": "विज़िट के दौरान घर पर किसी वयस्क का होना ज़रूरी है।",
+    "hinglish": "Visit ke time ghar par kisi adult ka hona zaroori hai.",
+    "covers": "Covers: whether someone, and who, has to be at home for the visit. Does not cover: visit times."
+  },
+  {
+    "id": "before_the_visit",
+    "title": "Preparing for the visit",
+    "en": "Please clear the space around the appliance and keep the bill ready if you have it.",
+    "hi": "कृपया उपकरण के आसपास की जगह खाली रखिए और बिल हो तो तैयार रखिए।",
+    "hinglish": "Kripya appliance ke aas-paas ki jagah khaali rakhein aur bill ho to taiyaar rakhein.",
+    "covers": "Covers: what the customer should do before the technician comes. Does not cover: how to fix the fault."
+  },
+  {
+    "id": "bill_receipt",
+    "title": "Bill after the work",
+    "en": "You get a bill by SMS after the work is finished.",
+    "hi": "काम पूरा होने के बाद आपको एसएमएस से बिल मिलता है।",
+    "hinglish": "Kaam poora hone ke baad aapko SMS se bill milta hai.",
+    "covers": "Covers: whether and how a bill is given. Does not cover: the amount on the bill."
+  },
+  {
+    "id": "visit_duration",
+    "title": "How long a visit takes",
+    "en": "An inspection usually takes 30 to 45 minutes.",
+    "hi": "जाँच में आमतौर पर 30 से 45 मिनट लगते हैं।",
+    "hinglish": "Inspection mein aam taur par 30 se 45 minute lagte hain.",
+    "covers": "Covers: how long the inspection visit takes. Does not cover: how long a repair takes or what it costs."
+  }
+]

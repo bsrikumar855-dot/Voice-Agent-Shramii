@@ -8,7 +8,7 @@ import langsmith as ls
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.types import Command
 
-from shramii import handoffs, llm, mongo, store
+from shramii import handoffs, llm, mongo, rag, store
 from shramii.extraction import ExtractionFailed
 from shramii.graph import build_graph
 
@@ -37,14 +37,15 @@ class _LazyModel:
 
 
 @contextmanager
-def _session(model=None):
+def _session(model=None, faq=None):
     """Fresh connections and a fresh graph: all call state comes from PostgreSQL."""
     with store.connect() as conn, store.connect() as checkpoint_conn, mongo.connect() as client:
         saver = PostgresSaver(checkpoint_conn)
         saver.setup()
         bookings = store.BookingStore(conn)
         database = mongo.database(client)
-        yield bookings, database, build_graph(bookings, model or _LazyModel(), database, saver)
+        yield bookings, database, build_graph(bookings, model or _LazyModel(), database, saver,
+                                               faq or rag.shared())
 
 
 def snapshot_visit(bookings: store.BookingStore, visit_id: str) -> dict:
@@ -64,14 +65,15 @@ def snapshot_visit(bookings: store.BookingStore, visit_id: str) -> dict:
     }
 
 
-def run_call(visit_id: str = "V01", script: list | None = None, model=None, attempt: int = 1) -> dict:
+def run_call(visit_id: str = "V01", script: list | None = None, model=None, attempt: int = 1,
+             faq=None) -> dict:
     """Deliver scripted events to one call attempt. Event IDs are stable, so a rerun is a replay.
 
     status is "suppressed" (nothing saved), "failed" (model could not read a reply) or "ok".
     """
     script = SCRIPTS[visit_id] if script is None else script
     turns: list[dict] = []
-    with _session(model) as (bookings, database, graph):
+    with _session(model, faq) as (bookings, database, graph):
         thread_id = f"{bookings.demo_run()['run_id']}:{visit_id}:{attempt}"
         config = {"configurable": {"thread_id": thread_id}}
         result = {"thread_id": thread_id, "trace_id": None, "turns": turns, "status": "ok"}

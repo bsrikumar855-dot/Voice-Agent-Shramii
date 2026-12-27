@@ -2,23 +2,21 @@
 
 import json
 
-from shramii import mongo
+from shramii import mongo, words
 
 # What a person may do, by kind of ticket.
-CHANGES = {"confirm": "confirm", "confirm_safe": "confirm", "cancel": "cancel", "keep_held": "none",
-           "close": "none"}
+CHANGES = {"confirm": "confirm", "confirm_safe": "confirm", "cancel": "cancel", "close": "none"}
 
 
 def allowed_actions(ticket: dict) -> list[str]:
+    """There is no "keep on hold": an unresolved ticket simply stays open."""
     if not ticket["blocks_visit"]:
         return ["close"]
-    if ticket["reason_code"] == "opt_out":
-        return ["cancel", "keep_held"]
-    if ticket["reason_code"] == "urgent_opt_out":
-        return ["cancel", "keep_held"]
+    if ticket["reason_code"] in ("opt_out", "urgent_opt_out"):
+        return ["cancel"]
     if ticket["priority"] == "urgent":
-        return ["confirm_safe", "cancel", "keep_held"]
-    return ["confirm", "cancel", "keep_held"]
+        return ["confirm_safe", "cancel"]
+    return ["confirm", "cancel"]
 
 
 def apply(store, mongo_db, event_id: str, trace_id: str | None = None) -> dict:
@@ -36,7 +34,7 @@ def apply(store, mongo_db, event_id: str, trace_id: str | None = None) -> dict:
     }
     outcome = store.commit_event(event_id, event["visit_id"], proposal, {
         "thread_id": ticket["thread_id"], "kind": "human_resolution", "value": event["value"],
-        "language": visit["language"], "node": "human_review", "trace_id": trace_id,
+        "language": words.reply_language("", None, visit["language"]), "node": "human_review", "trace_id": trace_id,
     })
     mongo.send_outbox(store.conn, mongo_db)
     return outcome

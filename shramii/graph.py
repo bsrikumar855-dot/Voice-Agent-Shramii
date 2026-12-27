@@ -9,7 +9,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
-from shramii import extraction, guardrails, handoffs, mongo, rag, replies
+from shramii import extraction, guardrails, handoffs, mongo, replies, words
 from shramii.decision import current_slot, decide, merge_reply
 
 
@@ -32,19 +32,21 @@ class CallState(TypedDict, total=False):
     details: dict
     time: dict                # requested_window, time_phrase, other_day across turns
     faq: dict
+    check: dict | None        # what a yes to the open yes/no question would do
     status: str
     address_on_file: bool
     decision: dict
     outcome: dict             # what the commit actually did
 
 
-def build_graph(store, model, mongo_db, checkpointer):
+def build_graph(store, model, mongo_db, checkpointer, faq):
     def calling_agent(state: CallState):
         visit = store.visit(state["visit_id"])
         if visit["do_not_call"]:
             return {"say": "", "pending": None}
-        return {"say": replies.MENU, "pending": "menu", "turn": 0, "details": {}, "time": {}, "counts": {},
-                "offered": [], "language": visit["language"], "address_on_file": bool(visit["address"])}
+        return {"say": replies.MENU, "pending": "menu", "turn": 0, "time": {}, "check": None,
+                "details": {k: visit[k] for k in ("appliance", "problem", "landmark") if visit[k]}, "counts": {},
+                "offered": [], "language": words.reply_language("", None, visit["language"]), "address_on_file": bool(visit["address"])}
 
     def wait_for_reply(state: CallState):
         event = interrupt({"say": state["say"]})
@@ -52,8 +54,12 @@ def build_graph(store, model, mongo_db, checkpointer):
 
     def check_flags(state: CallState):
         event = state["event"]
-        flags = guardrails.check(event["value"]) if event["kind"] == "text" else {}
-        return {"flags": flags, "reply": None, "faq": {}}
+        update = {"flags": {}, "reply": None, "faq": {}}
+        if event["kind"] == "text":
+            update["flags"] = {**guardrails.check(event["value"]),
+                               "refrigerant": guardrails.is_refrigerant(event["value"])}
+            update["language"] = words.reply_language(event["value"], None, state["language"])
+        return update
 
     def detail_agent(state: CallState):
         visit = store.visit(state["visit_id"])
@@ -62,13 +68,17 @@ def build_graph(store, model, mongo_db, checkpointer):
             model, state["event"]["value"], heard=state["heard"],
             booked=slot and slot["window_start"], offered=state.get("offered"),
         ).model_dump()
-        details, time = merge_reply(state["details"], state["time"], reply)
-        update = {"reply": reply, "details": details, "time": time, "language": reply["language"]}
+        said = state["event"]["value"]
+        details, time = merge_reply(state["details"], state["time"], reply, said, state.get("offered") or [],
+                                    slot and slot["window_start"])
+        language = words.reply_language(said, reply["language"], state["language"])
+        update = {"reply": reply, "details": details, "time": time, "language": language}
         if reply["question"]:
             try:
-                update["faq"] = {"answer": rag.lookup(reply["question"], reply["language"])}
-            except Exception:  # SPEC section 11: keep the booking, open a non-blocking ticket
-                update["faq"] = {"failed": True}
+                update["faq"] = faq.lookup(reply["question"], language)
+            except Exception as error:  # SPEC section 11: keep the booking, open a non-blocking ticket
+                update["faq"] = {"failed": True, "evidence": {"question": reply["question"], "choice": None,
+                                                              "reason": f"failed: {type(error).__name__}"}}
         return update
 
     def decision_agent(state: CallState):
@@ -83,15 +93,20 @@ def build_graph(store, model, mongo_db, checkpointer):
             {"thread_id": state["thread_id"], "attempt": state["attempt"], "turn": state["turn"],
              "kind": event["kind"], "value": event["value"], "heard": state["heard"],
              "reply": state.get("reply"), "language": state["language"], "node": "decision_agent",
-             "trace_id": state.get("trace_id"), "faq_answer": (state.get("faq") or {}).get("answer")},
+             "trace_id": state.get("trace_id"), "faq_answer": (state.get("faq") or {}).get("answer"),
+             "faq": (state.get("faq") or {}).get("evidence")},
         )
         mongo.send_outbox(store.conn, mongo_db)
         # Everything the customer hears next comes from what was committed.
         update = {"outcome": outcome, "say": outcome["reply"], "pending": outcome["pending"],
-                  "offered": outcome["offered"], "counts": outcome["counts"] or {}, "key": outcome["key"]}
-        if decision.get("agreed_window"):  # "yes" to the one time offered
-            update["time"] = {**state["time"], "requested_window": decision["agreed_window"],
-                              "time_phrase": event["value"]}
+                  "offered": outcome["offered"], "counts": outcome["counts"] or {}, "key": outcome["key"],
+                  "check": outcome.get("check")}
+        time = dict(state["time"])
+        if decision.get("agreed_window"):  # settled by the yes/no question
+            time.update(requested_window=decision["agreed_window"], time_phrase=event["value"])
+        if decision.get("forget_day"):
+            time["other_day"] = None
+        update["time"] = time
         return update
 
     def await_human(state: CallState):

@@ -41,7 +41,8 @@ def test_a_change_that_was_not_applied_is_never_announced(demo_day):
 def test_the_model_sees_the_last_sentence_the_booked_window_and_the_offer(demo_day):
     model = ScriptedModel(reply(time_phrase="after lunch, maybe", requested_window=None),
                           reply(time_phrase="4 baje", requested_window="16:00"))
-    first = runner.run_call("V08", script=[("key", "1"), ("text", DETAILS), ("text", "4 baje")], model=model)
+    first = runner.run_call("V08", script=[("key", "1"), ("text", "Come after lunch, maybe"),
+                                           ("text", "4 baje")], model=model)
 
     asked = first["turns"][0]["agent_reply"]
     assert asked in model.prompts[0]

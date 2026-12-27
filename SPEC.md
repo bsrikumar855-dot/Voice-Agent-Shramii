@@ -61,7 +61,7 @@ Example: "I won't be home tomorrow. Can you come Friday? How much will it cost?"
 | # | Situation | Action |
 |---|---|---|
 | 1 | Opt-out | Save `do_not_call` at once, say goodbye, hold the visit, ticket for non-call review |
-| 2 | Burning smell, smoke, sparks, shock or suspected gas leak | Stop the routine flow, hold the visit and open an urgent ticket. Use the hazard-specific response below. |
+| 2 | Burning smell, smoke, sparks, shock, any gas smell or a suspected cooking-gas leak | Stop the routine flow, hold the visit and open an urgent ticket. Use the hazard-specific response below. An AC or fridge gas leak with no smell, LPG, cylinder or stove is a normal repair. |
 | 3 | No answer | First attempt: call once more later. Second: hold, ticket |
 | 4 | Wrong key | First: repeat the menu. Second: hold, ticket |
 | 5 | "I will not be home" | Withdraw the confirmation. Ask "cancel or reschedule?" once. Still unclear: hold, ticket |
@@ -69,16 +69,17 @@ Example: "I won't be home tomorrow. Can you come Friday? How much will it cost?"
 | 7 | Reschedule, vague time | Offer real openings and the option of keeping the existing slot. Ask once. If still vague, hold and escalate. |
 | 8 | Reschedule, window full | Say it is full, offer open windows. The old slot stays until the new one is secured |
 | 9 | Same-day window accepted | Keep the existing slot if it already matches. Otherwise commit the move after collecting details and fill the freed slot. |
-| 10 | Another day mentioned | This overrides 5 and 7–9. With 5, still withdraw the confirmation. Ask whether to release tomorrow's slot. If yes, release and open a rebooking ticket. Otherwise keep the slot and hold for clarification. |
+| 10 | Another day mentioned | This overrides 5 and 7–9. With 5, still withdraw the confirmation. Ask whether to release tomorrow's slot. If yes, release and open a rebooking ticket. If they decline and never said they would be away, forget the other day and continue with tomorrow. If they said they would be away, hold. Ask an unclear reply once more, then hold. |
 | 11 | Question answered from the FAQ | Read the entry, return to the pending question |
 | 12 | Question not in the FAQ | Say so, open a ticket that does **not** block the visit, continue the call |
 | 13 | Confirmed, details complete | Commit the confirmation |
 | 14 | Missing or unclear details | Ask once. If problem, location or agreed time is still unclear, hold and escalate. An optional landmark can be missing when a verified address is already on file. |
 | 15 | Unrecognised intent | Ask once, then hold and escalate if the customer remains unclear. |
 
-- Treat key 2 as the explicit menu cancellation. Before committing, say "I'll cancel your <time> visit. Say no now if that's a mistake." Only an objection stops it. Silence or hanging up lets the key 2 cancellation commit; it is recorded as `no_answer` but does not count as an unanswered call under rule 3. An explicit "cancel it" in words needs no second check. Use the actual slot in the acknowledgement after commit. Silence never constitutes a new instruction. Key 1 and key 3 both lead to the detail questions. Use the matching language for replies.
+- Treat key 2 as the explicit menu cancellation. Before committing, say "I'll cancel your <time> visit. Say no now if that's a mistake." Silence, a clear yes or "cancel" cancels. An objection stops it, including "galti se dab gaya" and "wrong button". Ask any unclear reply once more, then hold. Silence is recorded as `no_answer` but does not count as an unanswered call under rule 3. An explicit "cancel it" in words needs no second check. Use the actual slot in the acknowledgement after commit. Silence never constitutes a new instruction. Key 1 and key 3 both lead to the detail questions, unless the details are already on file, as for a promoted visit: then key 1 confirms at once. Choose the reply language by script: Devanagari text gets Hindi, and Latin script is never answered in Devanagari.
 - For a burning smell, stop the repair script and flag an urgent human review. Avoid diagnosis or instructions to touch the appliance. For a suspected gas leak, never ask the caller to operate a switch or plug. Use a separate prompt directing the caller away from the hazard and to emergency help from a safe location. See [IndianOil guidance](https://www.iocl.com/General%20Guidelines%20During%20Emergency). Never promise a callback to a customer who opted out.
-- After eight customer turns, unresolved cases go to a human. Limit retries per unresolved issue. Always check urgency and opt-out first.
+- **Code checks the customer's own words before any move, cancel or release.** It reads the hour, refusals and "don't cancel" itself. When the words and the model disagree, nothing changes: ask one yes/no question, then hold if still unclear.
+- After eight customer turns, key presses included, unresolved cases go to a human. Limit retries per unresolved issue. Always check urgency and opt-out first.
 - Reasons are templates, for example: `V07 moved 14:00 to 16:00: customer chose an open slot after 09:00 was full.`
 
 ### Visit status
@@ -204,11 +205,11 @@ class CustomerReply(BaseModel):
 
 `guardrails.py` holds two pattern lists, for urgent and opt-out, in all three language styles. The model's `urgent` and `opt_out` values are a second layer: either one is enough to act.
 
-Tests must include near-misses. "Jaldi aana" and "जल्दी भेजिए" mean "come quickly" and must not match "jal" (burn). "AC gas refill" must not match a gas leak. "Cancel mat karna" must not match an opt-out.
+Tests must include near-misses. "Jaldi aana" and "जल्दी भेजिए" mean "come quickly" and must not match "jal" (burn). "AC gas refill" must not match a gas leak. "Cancel mat karna" must not match an opt-out. "Don't call" with a time of day is a preference, not an opt-out, unless it also says again, ever, dobara or kabhi.
 
 ## 8. FAQ and price lookup (RAG)
 
-- `faq.json` has about 12 entries. Each has an ID, title, English answer, Hindi answer and a `covers` note.
+- `faq.json` has about 12 entries. Each has an ID, title, English, Hindi and Hinglish answers and a `covers` note.
 - Index the mock bilingual FAQ once. Use `embeddinggemma-2` through Sarvam's documented `/v2/embeddings` API, called directly by the adapter in `llm.py`. Check for 768 finite values per vector. Format documents as `title: <title> | text: <passage>` and queries as `task: search result | query: <question>`. Ensure prefixes are added exactly once. Use cosine similarity in memory and retrieve three IDs. Verify the adapter on the target machine before depending on a particular wrapper.
 - If `embeddinggemma-2` returns 404 or fails, record the failure and use `fastembed` with `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 values per vector), without the Gemma prefixes, after testing retrieval. Record which provider was used. Never claim that a hosted call succeeded on the strength of a fallback.
 - Give LangChain the question and three retrieved entries. Select an ID or `NONE`. Reject any other ID. The model decides from the retrieved entries and their `covers` notes; there are no keyword rules for price questions. Read the stored answer in the appropriate language only when the chosen entry covers the question. If coverage is uncertain, abstain, open a non-blocking ticket and resume the pending booking step.
@@ -258,7 +259,7 @@ Also test the unresolved versions: case 3 with no clear answer, and case 4 that 
 
 - Create the ticket and hold in the event transaction. For a blocking issue, a separate `await_human` node calls `interrupt()`. Keep all writes outside the interrupt node. Resume the same graph thread using `Command(resume=...)`. Never swallow the interrupt in a broad exception handler.
 - Use `PostgresSaver` from `langgraph-checkpoint-postgres` and initialize the checkpoint schema. Demonstrate a restart and resume. A non-blocking FAQ ticket continues the conversation and can close independently.
-- Give each human action a **new** event ID. A duplicate delivery of that action reuses that ID. Link to the ticket, lock the visit and the open ticket, and apply the change and ticket resolution in the same transaction. Ignore a second resolution of a closed ticket. Human confirmation cannot override opt-out or a still-open safety concern.
+- Give each human action a **new** event ID. A duplicate delivery of that action reuses that ID. Link to the ticket, lock the visit and the open ticket, and apply the change and ticket resolution in the same transaction. Ignore a second resolution of a closed ticket. Human confirmation cannot override opt-out or a still-open safety concern. There is no action that keeps a visit on hold: an unresolved ticket stays open.
 - Sort the dashboard by urgency. Show a human-readable reason, status, priority and allowed actions. Test both duplicate delivery and a second click with a different ID.
 
 ## 11. When things fail

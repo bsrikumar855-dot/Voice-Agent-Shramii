@@ -15,8 +15,8 @@ EMBED_URL = "https://api.sarvam.ai/v2/embeddings"
 QUERY_PREFIX = "task: search result | query: "
 
 
-def chat_model(include_raw: bool = False):
-    """Structured chat model. SDK retries are off: extraction.py owns the retry."""
+def structured_model(schema, include_raw: bool = False):
+    """Structured chat model. SDK retries are off: the caller owns the retry."""
     from langchain_sarvam import ChatSarvam
 
     config.require("SARVAM_API_KEY")
@@ -26,7 +26,11 @@ def chat_model(include_raw: bool = False):
         max_retries=0,
         model_kwargs={"request_options": {"timeout_in_seconds": 15, "max_retries": 0}},
     )
-    return llm.with_structured_output(CustomerReply, method="json_schema", include_raw=include_raw)
+    return llm.with_structured_output(schema, method="json_schema", include_raw=include_raw)
+
+
+def chat_model(include_raw: bool = False):
+    return structured_model(CustomerReply, include_raw)
 
 
 def document_text(passage: str, title: str | None = None) -> str:

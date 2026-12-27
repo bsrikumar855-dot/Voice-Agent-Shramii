@@ -23,8 +23,8 @@ def turn(kind="text", value="haan", model=None, **state):
             "time": {}, "flags": {}, "address_on_file": True, "offered": []}
     if model is not None:
         base["reply"] = model.model_dump()
-        base["details"], base["time"] = merge_reply(state.get("details", base["details"]),
-                                                    state.get("time", {}), base["reply"])
+        base["details"], base["time"] = merge_reply(state.get("details", base["details"]), state.get("time", {}),
+                                                    base["reply"], value, state.get("offered", []), "09:00")
         state.pop("details", None), state.pop("time", None)
     return {**base, **state}
 
@@ -87,39 +87,41 @@ def test_rule_5_will_not_be_home():
 
 
 def test_rule_6_cancel_needs_no_second_check():
-    assert run(model=reply(intent="cancel", **NO_TIME)).change == "cancel"
+    assert run(value="Cancel it", model=reply(intent="cancel", **NO_TIME)).change == "cancel"
 
 
-def test_key_2_asks_first_and_only_an_objection_stops_it():
+def test_key_2_asks_first():
     asked = run(kind="key", value="2", pending="menu", key=None)
     assert (asked.change, asked.pending) == ("none", "cancel_check")
     assert run(kind="no_answer", value="", pending="cancel_check").change == "cancel"
-    assert run(model=reply(intent="unclear", **NO_TIME), pending="cancel_check", key="2").change == "cancel"
-    objection = run(model=reply(intent="confirm", **NO_TIME), pending="cancel_check", key="2", details={})
+    unclear = run(value="hmm", model=reply(intent="unclear", **NO_TIME), pending="cancel_check", key="2")
+    assert (unclear.change, unclear.pending) == ("none", "cancel_check")
+    assert run(kind="no_answer", value="", pending="cancel_check", counts=unclear.counts).change == "hold"
+    objection = run(value="nahi", model=reply(intent="confirm", **NO_TIME), pending="cancel_check", key="2", details={})
     assert (objection.change, objection.action) == ("none", "kept")
 
 
 def test_rule_7_vague_time():
-    first = run(model=reply(time_phrase="after lunch", requested_window=None))
+    first = run(value="after lunch", model=reply(time_phrase="after lunch", requested_window=None))
     assert (first.change, first.pending, first.offered) == ("none", "time_choice", ["09:00", "16:00"])
-    second = run(model=reply(intent="unclear", time_phrase="maybe", requested_window=None),
+    second = run(value="maybe", model=reply(intent="unclear", time_phrase="maybe", requested_window=None),
                  pending="time_choice", offered=first.offered, counts=first.counts)
     assert codes(second) == ["vague_time"]
 
 
 def test_no_open_window_still_makes_a_whole_sentence():
     full = [{"technician": "Asha", "window_start": "09:00", "visit_id": "V01"}]
-    decision = decide(turn(model=reply(time_phrase="after lunch", requested_window=None)), full)
+    decision = decide(turn(value="after lunch", model=reply(time_phrase="after lunch", requested_window=None)), full)
     spoken = replies.say({"say": decision.say, "offered": decision.offered, "window_now": "09:00"}, "en")
     assert decision.offered == ["09:00"] and "move you to ." not in spoken and "keep 09:00" in spoken
 
 
 def test_rule_8_window_full():
-    first = run(model=reply(time_phrase="11 baje", requested_window="11:00"), key="3")
+    first = run(value="11 baje", model=reply(time_phrase="11 baje", requested_window="11:00"), key="3")
     assert (first.change, first.pending, first.offered) == ("none", "time_choice", ["16:00"])
-    accepted = run(model=reply(intent="confirm", **NO_TIME), pending="time_choice", offered=["16:00"],
+    accepted = run(value="haan", model=reply(intent="confirm", **NO_TIME), pending="time_choice", offered=["16:00"],
                    key="3", counts=first.counts)
-    assert (accepted.change, accepted.window, accepted.agreed_window) == ("move", "16:00", "16:00")
+    assert (accepted.change, accepted.window) == ("move", "16:00")
 
 
 def test_two_offers_and_an_unclear_answer_never_reuse_an_old_window():
@@ -129,16 +131,15 @@ def test_two_offers_and_an_unclear_answer_never_reuse_an_old_window():
     assert codes(decision) == ["vague_time"]
 
 
-@pytest.mark.parametrize("words", ["Haan, woh theek hai", "ok fine", "ठीक है"])
-def test_a_window_the_model_picked_for_the_customer_is_not_accepted(words):
+@pytest.mark.parametrize("words", ["Haan, woh theek hai", "ok fine", "ठीक है", "pehle wala", "keep it", "subah wala"])
+def test_a_window_the_words_do_not_name_is_asked_about(words):
     """Seen live: two windows offered, "woh theek hai", and the model chose one."""
     decision = run(value=words, model=reply(intent="confirm", time_phrase=words, requested_window="09:00"),
                    pending="time_choice", offered=["09:00", "16:00"], counts={"time": 1})
-    assert (decision.change, codes(decision)) == ("hold", ["vague_time"])
+    assert (decision.change, decision.pending, decision.check["window"]) == ("none", "check", "09:00")
 
 
-@pytest.mark.parametrize("words", ["9 baje theek hai", "९ बजे", "nine is fine", "pehle wala", "keep it",
-                                   "wahi rehne do", "subah wala"])
+@pytest.mark.parametrize("words", ["9 baje theek hai", "९ बजे", "nine is fine"])
 def test_a_named_choice_is_accepted(words):
     decision = run(value=words, model=reply(intent="confirm", time_phrase=words, requested_window="09:00"),
                    pending="time_choice", offered=["09:00", "16:00"], counts={"time": 1})
@@ -146,8 +147,8 @@ def test_a_named_choice_is_accepted(words):
 
 
 def test_rule_9_same_day_window():
-    assert run(model=reply(requested_window="09:00")).change == "confirm"
-    moved = run(model=reply(time_phrase="4 baje", requested_window="16:00"))
+    assert run(value="9 baje", model=reply(requested_window="09:00")).change == "confirm"
+    moved = run(value="4 baje", model=reply(time_phrase="4 baje", requested_window="16:00"))
     assert (moved.change, moved.window) == ("move", "16:00")
 
 
@@ -157,8 +158,11 @@ def test_rule_10_another_day():
     released = run(model=reply(intent="cancel", **NO_TIME), pending="release", time={"other_day": "Friday"})
     assert (released.change, codes(released)) == ("cancel", ["rebooking"])
     assert not released.tickets[0]["blocks_visit"]
-    kept = run(model=reply(intent="confirm", **NO_TIME), pending="release", time={"other_day": "Friday"})
-    assert (kept.change, codes(kept)) == ("hold", ["release_unclear"])
+    declined = dict(value="no, keep tomorrow", model=reply(intent="confirm", **NO_TIME), pending="release")
+    kept = run(**declined, time={"other_day": "Friday"})
+    assert (kept.change, kept.forget_day, kept.tickets) == ("confirm", True, [])
+    away = run(**declined, time={"other_day": "Friday"}, counts={"away": 1})
+    assert (away.change, codes(away)) == ("hold", ["release_declined"])
 
 
 def test_rule_11_answer_from_the_faq_returns_to_the_question():

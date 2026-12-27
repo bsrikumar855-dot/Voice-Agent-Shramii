@@ -39,10 +39,25 @@ class ScriptedModel:
         return item
 
 
+class NoAnswer:
+    """Answers NONE to everything."""
+
+    def lookup(self, question, language):
+        return {"answer": None, "evidence": {"question": question, "top": [], "choice": "NONE", "reason": "stub"}}
+
+
+@pytest.fixture(autouse=True)
+def no_real_faq(monkeypatch):
+    from shramii import rag
+
+    monkeypatch.setattr(rag, "shared", lambda: NoAnswer())
+
+
 @pytest.fixture
 def demo_day(monkeypatch):
     """A clean mock day in a test-only schema and database."""
-    monkeypatch.setattr(config, "NAMESPACE", "shramii_test")
+    # A second name lets two test processes run side by side.
+    monkeypatch.setattr(config, "NAMESPACE", os.environ.get("SHRAMII_TEST_NAMESPACE", "shramii_test"))
     try:
         with store.connect():
             pass

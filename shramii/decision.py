@@ -4,22 +4,11 @@ decide() proposes. store.commit_event applies the proposal and may refuse or cha
 so nothing here is said to the customer until the commit reports what happened.
 """
 
-import re
 from dataclasses import asdict, dataclass, field
 
+from shramii import words
+
 MAX_TURNS = 8
-
-# Words that can tell two offered times apart. "theek hai" and "ok" cannot.
-_CHOICE = re.compile(
-    r"[0-9०-९]|\b(nine|eleven|two|four|nau|gyarah|do|char|chaar|first|second|former|latter|earlier|later|same|keep|move|"
-    r"current|morning|afternoon|evening|subah|dopahar|shaam|pehle|pehla|pahle|pahla|baad|wahi|rakh\w*|badal\w*)\b"
-    r"|नौ|ग्यारह|दो|चार|पहले|पहला|बाद|वही|सुबह|दोपहर|शाम|रख|बदल"
-)
-
-
-def names_a_choice(words: str) -> bool:
-    """Whether the customer's own words could pick between two times."""
-    return bool(_CHOICE.search(words.lower()))
 
 
 @dataclass
@@ -29,7 +18,9 @@ class Decision:
     reason: str
     change: str = "none"              # none, confirm, withdraw, move, cancel or hold
     window: str | None = None         # target of a move
-    agreed_window: str | None = None  # accepted by "yes" without naming it
+    agreed_window: str | None = None  # settled by a yes/no question; remembered for later turns
+    check: dict | None = None         # what a "yes" to the open yes/no question would do
+    forget_day: bool = False          # the customer went back to tomorrow
     pending: str | None = None        # the question left open; None ends the call
     offered: list = field(default_factory=list)
     say: list = field(default_factory=list)   # reply template names
@@ -56,15 +47,47 @@ def open_windows(slots: list[dict]) -> list[str]:
     return sorted({s["window_start"] for s in slots if s["visit_id"] is None})
 
 
-def merge_reply(details: dict, time: dict, reply: dict) -> tuple[dict, dict]:
-    """Keep what was said before unless the customer replaces or withdraws it."""
+def check_time(reply: dict, said: str, offered: list, current: str | None) -> tuple[str | None, dict | None]:
+    """Compare the model's window with the customer's own words.
+
+    Returns the window both support, or a doubt: {"window": the one to ask about, or None}.
+    """
+    window, vague = reply.get("requested_window"), reply.get("time_phrase")
+    wanted, refused = words.read_times(said)
+    if wanted == {words.UNKNOWN}:
+        return None, None  # an hour we never visit at: treated as a vague time
+    if wanted:
+        named = next(iter(wanted)) if len(wanted) == 1 else None
+        if window and window == named and not (window in offered and words.is_plain_no(said)):
+            return window, None
+        return None, {"window": named or (window if window in wanted else None)}
+    if window in refused or (window and words.is_plain_no(said)):
+        return None, {"window": None}
+    accepts = words.is_clear_yes(said)
+    if len(offered) == 1 and accepts and (window == offered[0] or (
+            not window and not vague and reply.get("intent") == "confirm")):
+        return offered[0], None
+    if window and window == current and accepts and not offered:
+        return window, None
+    return None, {"window": window} if window else None
+
+
+def merge_reply(details: dict, time: dict, reply: dict, said: str, offered: list,
+                current: str | None) -> tuple[dict, dict]:
+    """Keep what was said before unless the customer replaces or withdraws it.
+
+    A window is only remembered when the customer's words support it.
+    """
     details = {**details, **{k: reply[k] for k in ("appliance", "problem", "landmark") if reply.get(k)}}
     time = dict(time)
     if reply.get("intent") in ("cancel", "not_available"):
         time.update(time_phrase=None, requested_window=None)
-    if reply.get("time_phrase"):
+    window, doubt = check_time(reply, said, offered, current)
+    if doubt:
+        time.update(time_phrase=None, requested_window=None)  # the yes/no question settles it
+    elif window or reply.get("time_phrase") or words.read_times(said)[0]:
         # A new phrase replaces the old window, even when it is vague (null).
-        time.update(time_phrase=reply["time_phrase"], requested_window=reply.get("requested_window"))
+        time.update(time_phrase=reply.get("time_phrase") or said, requested_window=window)
     if reply.get("other_day"):
         time["other_day"] = reply["other_day"]
     return details, time
@@ -91,6 +114,15 @@ class _Turn:
         slot = current_slot(self.visit_id, slots)
         self.current = slot["window_start"] if slot else None
         self.open = open_windows(slots)
+        self.check = state.get("check") or {}
+        self.window, self.doubt = check_time(self.reply, self.value, self.offered, self.current) \
+            if self.kind == "text" and self.reply else (None, None)
+
+    @property
+    def complete(self) -> bool:
+        """A landmark is optional when an address is on file."""
+        return bool(self.details.get("appliance") and self.details.get("problem")
+                    and (self.details.get("landmark") or self.address_on_file))
 
     def make(self, action: str, reason: str, **fields) -> Decision:
         fields.setdefault("key", self.key)
@@ -118,9 +150,66 @@ class _Turn:
         """Leave the booking alone and put the open question again."""
         prompt = {"menu": "menu", "details": "ask_details", "cancel_check": "cancel_check",
                   "cancel_or_reschedule": "cancel_or_reschedule", "time_choice": "offer_time",
-                  "release": "ask_release", "anything_else": "anything_else"}[self.pending]
+                  "release": "ask_release", "anything_else": "anything_else",
+                  "check": self.check.get("say")}[self.pending]
         return self.make("answer_and_resume", "asked a question; the pending step is unchanged.",
-                         pending=self.pending, offered=self.offered, say=[prompt])
+                         pending=self.pending, offered=self.offered, say=[prompt], check=self.check or None)
+
+    def ask_again(self) -> Decision:
+        decision = self.keep_asking()
+        decision.action = decision.reason_code = "ask_again"
+        decision.reason = f"{self.visit_id} was not understood; ask once more."
+        decision.say = ["not_understood", *decision.say]
+        return decision
+
+    def ask_check(self, change: str, window: str | None = None) -> Decision:
+        """The model and the customer's words disagree: one yes/no question, and nothing changes."""
+        say = {"time": "check_time", "keep": "check_keep", "cancel": "check_cancel", "release": "ask_release"}[change]
+        if not self.first_time("check"):
+            return self.hold("unclear_check", "gave an answer that could not be confirmed.")
+        return self.make("check", f"the words do not clearly support this ({change}); ask yes or no.",
+                         reason_code=f"check_{change}", pending="check", say=[say],
+                         check={"change": change, "window": window, "say": say}, offered=self.offered)
+
+    def kept(self) -> Decision:
+        """An objection to a cancellation: nothing is cancelled."""
+        if self.status == "confirmed":
+            pending, ask = "anything_else", "anything_else"
+        elif self.complete:
+            pending, ask = "menu", "menu"  # details are on file, so do not ask for them again
+        else:
+            pending, ask = "details", "ask_details"
+        return self.make("kept", "does not want to cancel.", pending=pending, say=["kept", ask], key="1")
+
+    def release(self) -> Decision:
+        decision = self.cancel("agreed to release the slot for another day")
+        day = self.time.get("other_day") or "another day"
+        decision.tickets = [ticket("rebooking", f"{self.visit_id} wants {day}: book again.", blocks=False)]
+        decision.say = ["released"]
+        return decision
+
+    def keep_tomorrow(self) -> Decision:
+        """Declined to release tomorrow. Only a problem if they also said they will be away."""
+        if self.counts.get("away"):
+            return self.hold("release_declined", "will be away tomorrow but did not release the slot.")
+        self.time = {**self.time, "other_day": None}
+        self.key, self.pending = "1", "details"
+        if self.complete or self.time.get("time_phrase"):
+            decision = _schedule(self, "confirm")
+        else:
+            decision = self.make("ask_details", "keeps tomorrow; ask for details.", pending="details",
+                                 say=["ask_details"])
+        decision.forget_day = True
+        decision.say = ["keep_tomorrow", *decision.say]
+        return decision
+
+    def with_window(self, window: str) -> Decision:
+        """Continue with a window the customer has just settled."""
+        self.time = {**self.time, "requested_window": window, "time_phrase": window}
+        self.pending = "details"
+        decision = _schedule(self, "confirm")
+        decision.agreed_window = window
+        return decision
 
 
 def _safety(t: _Turn, urgent: bool, opt_out: bool, gas: bool) -> Decision:
@@ -135,7 +224,7 @@ def _safety(t: _Turn, urgent: bool, opt_out: bool, gas: bool) -> Decision:
 
 
 def _silence(t: _Turn) -> Decision:
-    if t.pending == "cancel_check":
+    if t.pending == "cancel_check" and not t.counts.get("cancel_unclear"):
         return t.cancel("key 2 and no objection")
     if t.turn == 1:  # the call was never answered
         if t.attempt == 1:
@@ -154,6 +243,9 @@ def _keypress(t: _Turn) -> Decision:
         if t.value == "1" and t.status == "confirmed":
             return t.make("already_confirmed", "pressed 1 again.", pending="anything_else",
                           say=["already_confirmed", "anything_else"], key="1")
+        if t.complete and not t.time.get("time_phrase") and not t.time.get("other_day"):
+            t.key, t.pending = t.value, "details"  # a promoted visit: its details are already on file
+            return _schedule(t, "confirm" if t.value == "1" else "reschedule")
         return t.make("ask_details", f"pressed {t.value}; ask for details.", reason_code=f"key_{t.value}",
                       pending="details", say=["ask_details"], key=t.value)
     if t.first_time("wrong_key"):
@@ -162,41 +254,82 @@ def _keypress(t: _Turn) -> Decision:
     return t.hold("wrong_key", "pressed a wrong key twice.")
 
 
+def _answer_check(t: _Turn) -> Decision:
+    """The answer to our own yes/no question is read from the words, not from the model."""
+    said, change = t.value, t.check.get("change")
+    wanted = words.read_times(said)[0] - {words.UNKNOWN}
+    t.counts.pop("check", None)
+    if len(wanted) == 1:
+        return t.with_window(wanted.pop())
+    if change in ("cancel", "release"):
+        if words.refuses_cancel(said) or words.is_plain_no(said) or (
+                change == "release" and words.declines_release(said)):
+            return t.kept() if change == "cancel" else t.keep_tomorrow()
+        if words.asks_to_cancel(said) or words.is_clear_yes(said):
+            return t.release() if change == "release" else t.cancel("the customer said yes when asked")
+    elif words.is_clear_yes(said):
+        return t.with_window(t.check["window"] if change == "time" else t.current)
+    return t.hold("unclear_check", "did not give a clear yes to a direct question.")
+
+
+def _cancel_check(t: _Turn, new_time: bool) -> Decision | None:
+    """After key 2. Silence is handled in _silence. None means: go on to the scheduling rules."""
+    said = t.value
+    wants_time = new_time or t.reply.get("intent") == "reschedule"
+    objects = (words.refuses_cancel(said) or words.is_mistake(said)
+               or (words.is_plain_no(said) and not words.names_cancel(said)))
+    if objects and not wants_time:
+        return t.kept()
+    if not objects and not words.has_no(said) and not words.read_times(said)[0] and (
+            words.is_clear_yes(said) or words.asks_to_cancel(said)):
+        return t.cancel("pressed 2 and said yes")
+    if wants_time:
+        t.key, t.pending = "3", "details"
+        return None
+    if t.first_time("cancel_unclear"):
+        return t.ask_again()
+    return t.hold("cancel_unclear", "pressed 2 but did not clearly confirm the cancellation.")
+
+
+def _release(t: _Turn) -> Decision:
+    said, intent = t.value, t.reply.get("intent")
+    if words.declines_release(said):
+        return t.ask_check("release") if intent == "cancel" else t.keep_tomorrow()
+    if (words.is_clear_yes(said) or words.asks_to_cancel(said)) and not words.has_no(said):
+        return t.ask_check("release") if intent == "confirm" else t.release()
+    if t.first_time("release_unclear"):
+        return t.ask_again()
+    return t.hold("release_unclear", "did not say whether to release the slot; another day is unresolved.")
+
+
 def _text(t: _Turn) -> Decision:
-    reply = t.reply
+    reply, said = t.reply, t.value
     intent = reply.get("intent", "unclear")
     new_details = any(reply.get(k) for k in ("appliance", "problem", "landmark"))
-    new_time = bool(reply.get("time_phrase") or reply.get("other_day"))
+    new_time = bool(reply.get("time_phrase") or reply.get("other_day") or words.read_times(said)[0])
     question_only = intent == "question" and not new_details and not new_time
-
-    if t.pending == "release":
-        if question_only:
-            return t.keep_asking()
-        if intent == "cancel":
-            decision = t.cancel("agreed to release the slot for another day")
-            day = t.time.get("other_day") or "another day"
-            decision.tickets = [ticket("rebooking", f"{t.visit_id} wants {day}: book again.", blocks=False)]
-            decision.say = ["released"]
-            return decision
-        return t.hold("release_unclear", "did not agree to release the slot; another day is unresolved.")
-
-    if intent == "cancel":  # "cancel it" in words needs no second check
-        return t.cancel("the customer said so")
-
-    if t.pending == "cancel_check":
-        if question_only:
-            return t.keep_asking()
-        if intent not in ("confirm", "reschedule", "give_details") and not new_time:
-            return t.cancel("key 2 and no objection")
-        t.key = "3" if intent == "reschedule" or new_time else "1"
-        if intent == "confirm" and not new_time:
-            if t.status == "confirmed":
-                return t.make("kept", "objected to the cancellation.", pending="anything_else",
-                              say=["kept", "anything_else"])
-            return t.make("kept", "objected to the cancellation.", pending="details", say=["kept", "ask_details"])
+    if intent == "not_available" or words.says_away(said):
+        t.counts["away"] = 1
 
     if question_only:
         return t.keep_asking()
+    if t.pending == "check":
+        return _answer_check(t)
+    if t.pending == "release":
+        return _release(t)
+    if t.pending == "cancel_check":
+        decision = _cancel_check(t, new_time)
+        if decision:
+            return decision
+    if t.pending == "anything_else" and words.is_only_no(said):
+        return t.make("call_ended", "had nothing more to say.", say=["goodbye"])
+
+    # "Cancel it" in words needs no second check. The model and the words must both say so.
+    asked = words.asks_to_cancel(said)
+    if intent == "cancel" and asked:
+        return t.cancel("the customer said so")
+    if intent == "cancel" or asked:
+        return t.ask_check("cancel")
 
     if reply.get("other_day"):
         return t.make("ask_release", f"asked for {reply['other_day']}; ask about releasing tomorrow.",
@@ -209,7 +342,12 @@ def _text(t: _Turn) -> Decision:
                           say=["cancel_or_reschedule"])
         return t.hold("not_available", "will not be home and has not chosen.")
 
-    if t.pending == "cancel_or_reschedule" and intent != "reschedule" and not reply.get("time_phrase"):
+    if t.doubt:
+        if t.doubt["window"]:
+            return t.ask_check("time", t.doubt["window"])
+        return t.ask_check("keep")
+
+    if t.pending == "cancel_or_reschedule" and intent != "reschedule" and not new_time:
         return t.hold("cancel_or_reschedule_unclear", "did not choose between cancel and reschedule.")
 
     nothing_new = not new_details and not new_time
@@ -217,10 +355,7 @@ def _text(t: _Turn) -> Decision:
         return t.make("call_ended", "had nothing more to say.", say=["goodbye"])
     if intent == "unclear" and nothing_new and t.pending != "time_choice":
         if t.first_time("unclear"):
-            decision = t.keep_asking()
-            decision.action = decision.reason_code = "ask_again"
-            decision.say = ["not_understood", *decision.say]
-            return decision
+            return t.ask_again()
         return t.hold("unclear", "stayed unclear after being asked again.")
 
     if t.pending == "menu":
@@ -230,26 +365,19 @@ def _text(t: _Turn) -> Decision:
 
 def _schedule(t: _Turn, intent: str) -> Decision:
     """Rules 7 to 9, 13 and 14: which time, whether it is open, and whether details are complete."""
-    reply = t.reply
-    agreed = None
     if t.pending == "time_choice":
         # Only this reply counts: an earlier window must not be reused after an offer.
-        window = reply.get("requested_window")
-        if window and len(t.offered) > 1 and not names_a_choice(t.value):
-            window = None  # the model chose for the customer
-        if not window and not reply.get("time_phrase") and intent == "confirm" and len(t.offered) == 1:
-            window = agreed = t.offered[0]
+        window, vague = t.window, False
         if not window:
+            if t.current not in t.offered and (words.is_plain_no(t.value) or words.read_times(t.value)[1]):
+                return t.ask_check("keep")  # refused the only opening: offer to keep what they have
             return t.hold("vague_time", "did not pick one of the offered times.")
-        vague = False
     else:
         window = t.time.get("requested_window")
         vague = bool(t.time.get("time_phrase")) and not window
     if t.time.get("other_day"):
         return t.hold("other_day", f"asked for {t.time['other_day']} and it is unresolved.")
 
-    complete = bool(t.details.get("appliance") and t.details.get("problem")
-                    and (t.details.get("landmark") or t.address_on_file))
     keep_or_move = [t.current, *[w for w in t.open if w != t.current]]
 
     if vague:
@@ -267,7 +395,7 @@ def _schedule(t: _Turn, intent: str) -> Decision:
                       say=["window_full" if t.open else "window_full_none"], window=window)
 
     wants_another = not window and (t.key == "3" or intent == "reschedule")
-    if not complete:
+    if not t.complete:
         if not t.first_time("details"):
             return t.hold("missing_details", "did not give the appliance, problem and place.")
         return t.make("ask_missing", "details are incomplete; ask once.", reason_code="missing_details",
@@ -281,19 +409,33 @@ def _schedule(t: _Turn, intent: str) -> Decision:
                       change=t.withdraw(), pending="time_choice", offered=keep_or_move, say=["offer_time"])
 
     if window and window != t.current:
-        return t.make("move", f"moves to {window}.", change="move", window=window, agreed_window=agreed,
+        return t.make("move", f"moves to {window}.", change="move", window=window,
                       pending="anything_else", say=["moved", "anything_else"])
     return t.make("confirm", f"confirmed at {t.current}: details are complete.", reason_code="details_complete",
-                  change="confirm", agreed_window=agreed, pending="anything_else",
-                  say=["confirmed", "anything_else"])
+                  change="confirm", pending="anything_else", say=["confirmed", "anything_else"])
+
+
+def _limit_turns(t: _Turn, decision: Decision) -> Decision:
+    """After eight customer turns, keys included, an open question goes to a person."""
+    if t.turn < MAX_TURNS or decision.pending is None:
+        return decision
+    if decision.pending == "anything_else":  # nothing is unresolved: just end the call
+        decision.pending = None
+        decision.say = [*[name for name in decision.say if name != "anything_else"], "goodbye"]
+        return decision
+    asked = [x for x in decision.tickets if not x["blocks_visit"]]
+    decision = t.hold("turn_limit", f"is still unresolved after {MAX_TURNS} turns.")
+    decision.tickets += asked
+    return decision
 
 
 def decide(state: dict, slots: list[dict]) -> Decision:
     t = _Turn(state, slots)
     flags, reply = state.get("flags") or {}, t.reply
 
-    # (a) opt-out and urgent come first, from the rules or from the model
-    urgent = bool(flags.get("urgent") or reply.get("urgent"))
+    # (a) opt-out and urgent come first, from the rules or from the model. The model may not
+    # turn an AC's cooling gas into an emergency.
+    urgent = bool(flags.get("urgent") or (reply.get("urgent") and not flags.get("refrigerant")))
     opt_out = bool(flags.get("opt_out") or reply.get("opt_out") or reply.get("intent") == "opt_out")
     if urgent or opt_out:
         return _safety(t, urgent, opt_out, bool(flags.get("gas")))
@@ -301,7 +443,7 @@ def decide(state: dict, slots: list[dict]) -> Decision:
     if t.kind == "no_answer":
         return _silence(t)
     if t.kind == "key":
-        return _keypress(t)
+        return _limit_turns(t, _keypress(t))
 
     # (c) the booking change, then (b) the question is added in front of the reply
     decision = _text(t)
@@ -313,10 +455,4 @@ def decide(state: dict, slots: list[dict]) -> Decision:
             code = "faq_failed" if faq.get("failed") else "faq_unknown"
             decision.tickets = [*decision.tickets, ticket(code, f"{t.visit_id} asked: {question}", blocks=False)]
             decision.say = ["question_unknown", *decision.say]
-
-    # Eight turns without a result goes to a person.
-    if t.turn >= MAX_TURNS and decision.pending not in (None, "anything_else"):
-        asked = [x for x in decision.tickets if not x["blocks_visit"]]
-        decision = t.hold("turn_limit", f"is still unresolved after {MAX_TURNS} turns.")
-        decision.tickets += asked
-    return decision
+    return _limit_turns(t, decision)

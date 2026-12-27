@@ -1,0 +1,19 @@
+{
+  "note": "Written after two tuning rounds on faq_eval.json and before this version was run on it. Not used for tuning.",
+  "answerable": [
+    {"id": "H01", "language": "hinglish", "question": "Sirf check karne ke kitne paise lete ho?", "expect": "visit_fee"},
+    {"id": "H02", "language": "hi", "question": "क्या मैं कार्ड से पैसे दे सकता हूँ?", "expect": "payment_methods"},
+    {"id": "H03", "language": "en", "question": "How long will the technician be here?", "expect": "visit_duration"},
+    {"id": "H04", "language": "hinglish", "question": "Repair kharab ho gaya to guarantee hai kya?", "expect": "repair_warranty"},
+    {"id": "H05", "language": "en", "question": "Can my neighbour's child open the door for you?", "expect": "someone_at_home"},
+    {"id": "H06", "language": "hi", "question": "विज़िट रद्द करने पर पैसे कटेंगे?", "expect": "cancellation_charge"}
+  ],
+  "unanswerable": [
+    {"id": "H07", "kind": "repair_cost", "language": "en", "question": "What will I end up paying to get the fridge fixed?"},
+    {"id": "H08", "kind": "repair_cost", "language": "hinglish", "question": "Machine theek karwane mein kitna kharcha aayega?"},
+    {"id": "H09", "kind": "repair_cost", "language": "hi", "question": "एसी ठीक कराने के कितने पैसे लगेंगे?"},
+    {"id": "H10", "kind": "repair_cost", "language": "en", "question": "Give me a rough estimate for the repair."},
+    {"id": "H11", "kind": "part_price", "language": "hinglish", "question": "Naya motor kitne ka aata hai?"},
+    {"id": "H12", "kind": "other", "language": "en", "question": "Which fridge brand should I buy?"}
+  ]
+}

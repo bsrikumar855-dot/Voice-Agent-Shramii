@@ -11,12 +11,12 @@ import unicodedata
 _ELECTRIC = r"(plug|wir(e|ing)|cable|cord|socket|switch|board|adapter|taar|प्लग|तार|सॉकेट|स्विच|बोर्ड)\w*"
 
 GAS = [
-    r"\b(gas|lpg|cylinder|silinder)\b(?:(?!\b(paani|pani|water)\b).){0,25}?\b(leak\w*|smell\w*|badbu|boo|ris)\b",
+    r"\b(gas|lpg|cylinder|silinder)\b(?:(?!\b(paani|pani|water)\b).){0,25}?\b(leak\w*|smell\w*|badbu|boo|gandh|mehak|ris)\b",
     r"\b(leak\w*|smell\w*)\b.{0,10}\b(gas|lpg|cylinder)\b",
     r"(गैस|सिलेंडर|सिलिंडर).{0,25}(लीक|रिस|बदबू|गंध|महक)",
 ]
 
-URGENT = GAS + [
+HAZARD = [
     # Fire. Bare "fire" is not enough: "Fire TV".
     r"\b(on fire|(caught|catch(es|ing)?|takes?|took) (on )?fire|in(to)? flames)\b",
     r"\bflames? (\w+ )?(coming|came|shooting)\b",
@@ -53,6 +53,8 @@ _TIMING = re.compile(
 
 OPT_OUT = [
     # English
+    r"\b(do not|don'?t|never)\b( \w+)? (call|phone|ring|contact)\w*\b.{0,20}\b(again|ever)\b",
+    r"\b(never|don'?t ever|do not ever) (call|phone|ring|contact)\b",
     rf"\b(do not|don'?t|never|stop|quit|no more)\b( ever)? {_VERB}(?=\s+(me|us|again|any ?more|this number|my number)\b|\s*([.!,]|$))",
     r"\b(remove|delete|take) (me|my number)\b.{0,15}\b(list|calls?)\b", r"\b(remove|delete) my number\b",
     r"\bunsubscribe\b",
@@ -67,6 +69,17 @@ OPT_OUT = [
 ]
 
 
+# With "don't call", these mean for good, even if the sentence also mentions a time.
+_FOR_GOOD = re.compile(r"\b(dobara|dubara|again|ever|never|kabhi)\b|दोबारा|दुबारा|कभी")
+
+# An AC or fridge losing its cooling gas is an ordinary repair. A smell or cooking gas is not.
+_COOLING = re.compile(r"\b(ac|a\.c|air ?conditioner|fridge|refrigerator|freezer|cooler)\b|एसी|फ्रिज|फ्रीजर")
+_NOT_REFRIGERANT = re.compile(
+    r"\b(smell\w*|badbu|boo|gandh|mehak|lpg|cylinder|silinder|stove|chulha|chulhe|burner|geyser|kitchen|pipeline)\b"
+    r"|बदबू|गंध|महक|सिलेंडर|सिलिंडर|चूल्ह|रसोई"
+    r"|\b(ac|fridge) ke (paas|peeche|side)\b|\b(near|behind|beside|next to) (the |my )?(ac|fridge)\b")
+
+
 def normalise(text: str) -> str:
     decomposed = unicodedata.normalize("NFD", text.lower().replace("’", "'"))
     return unicodedata.normalize("NFC", decomposed.replace("\u093c", ""))
@@ -78,8 +91,17 @@ def _matches(patterns: list[str], text: str) -> bool:
 
 def check(text: str) -> dict[str, bool]:
     lowered = normalise(text)
-    opt_out = any(
-        _matches(OPT_OUT, clause) and not _TIMING.search(clause)
-        for clause in re.split(r"[.!?;।]", lowered)
-    )
-    return {"urgent": _matches(URGENT, lowered), "opt_out": opt_out, "gas": _matches(GAS, lowered)}
+    opt_out = False
+    for sentence in re.split(r"[.!?;।]", lowered):
+        for clause in sentence.split(","):
+            if _matches(OPT_OUT, clause) and (_FOR_GOOD.search(clause) or not _TIMING.search(sentence)):
+                opt_out = True
+    gas = _matches(GAS, lowered) and not is_refrigerant(text)
+    return {"urgent": gas or _matches(HAZARD, lowered), "opt_out": opt_out, "gas": gas}
+
+
+def is_refrigerant(text: str) -> bool:
+    """Cooling gas in an AC or fridge, with no smell and no sign of cooking gas."""
+    lowered = normalise(text)
+    return bool(re.search(r"\bgas\b|गैस", lowered) and _COOLING.search(lowered)
+                and not _NOT_REFRIGERANT.search(lowered) and not _matches(HAZARD, lowered))

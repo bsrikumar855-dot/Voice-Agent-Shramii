@@ -90,7 +90,7 @@ def test_v05_cost_question_after_confirming(demo_day):
     call = Call("V05", reply(time_phrase="11 baje", requested_window="11:00"),
                 said("question", question="How much will the repair cost?"))
     call.send("1")
-    call.send(DETAILS)
+    call.send(DETAILS + " 11 baje")
     answer = call.send("How much will the repair cost?")["agent_reply"]
     assert where("V05") == ("confirmed", "Bala", "11:00")
     assert [(t["reason_code"], t["blocks_visit"]) for t in tickets("V05")] == [("faq_unknown", False)]
@@ -295,7 +295,7 @@ def test_model_timeout_holds_the_visit(demo_day, confirmed_first):
     call = Call("V01", *replies_, TimeoutError(), TimeoutError())
     call.send("1")
     if confirmed_first:
-        call.send(DETAILS)
+        call.send(DETAILS + " Subah 9 baje.")
         assert state("V01")["status"] == "confirmed"
     failed = call.send("kuch aur baat")
     assert failed["outcome"]["action"] == "failed"

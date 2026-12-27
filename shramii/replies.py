@@ -74,6 +74,22 @@ TEXT = {
         "en": "I cannot book another day on this call. Should I release tomorrow's {time} slot?",
         "hinglish": "Is call par doosra din book nahi ho sakta. Kya kal ka {time} baje ka slot chhod doon?",
         "hi": "इस कॉल पर दूसरा दिन बुक नहीं हो सकता। क्या कल का {time} बजे का स्लॉट छोड़ दूँ?"},
+    "check_time": {
+        "en": "Just to check: do you want {check}? Please say yes or no.",
+        "hinglish": "Bas confirm kar loon: kya aapko {check} baje chahiye? Haan ya nahi boliye.",
+        "hi": "बस पक्का कर लूँ: क्या आपको {check} बजे चाहिए? हाँ या नहीं बोलिए।"},
+    "check_keep": {
+        "en": "Should I keep your {current} visit? Please say yes or no.",
+        "hinglish": "Kya aapki {current} baje ki visit rakhoon? Haan ya nahi boliye.",
+        "hi": "क्या आपकी {current} बजे की विज़िट रखूँ? हाँ या नहीं बोलिए।"},
+    "check_cancel": {
+        "en": "Do you want to cancel your {time} visit? Please say yes or no.",
+        "hinglish": "Kya aap apni {time} baje ki visit cancel karna chahte hain? Haan ya nahi boliye.",
+        "hi": "क्या आप अपनी {time} बजे की विज़िट रद्द करना चाहते हैं? हाँ या नहीं बोलिए।"},
+    "keep_tomorrow": {
+        "en": "Okay, we will keep tomorrow.",
+        "hinglish": "Theek hai, kal ka hi rakhte hain.",
+        "hi": "ठीक है, कल का ही रखते हैं।"},
     "not_understood": {"en": "Sorry, I did not catch that.", "hinglish": "Maaf kijiye, samajh nahi aaya.",
                        "hi": "माफ़ कीजिए, समझ नहीं आया।"},
     "wrong_key": {"en": "Sorry, that is not an option.", "hinglish": "Maaf kijiye, yeh option nahi hai.",
@@ -117,6 +133,7 @@ def say(outcome: dict, language: str) -> str:
         "time": outcome.get("window_now") or outcome.get("window_before"),
         "current": outcome.get("window_now") or outcome.get("window_before"),
         "asked": outcome.get("window_asked"),
+        "check": (outcome.get("check") or {}).get("window"),
         "offered": ", ".join(outcome.get("offered") or []),
         "others": ", ".join(w for w in outcome.get("offered") or [] if w != outcome.get("window_now")),
     }
@@ -138,7 +155,8 @@ def records(outcome: dict, context: dict) -> list[tuple[str, dict]]:
         "_id": event_id, "visit_id": context["visit_id"], "thread_id": context.get("thread_id"),
         **{k: outcome.get(k) for k in ("action", "reason_code", "reason", "priority", "blocks_visit", "technician")},
         "route": "human" if outcome.get("tickets") else context.get("node"),
-        "faq_entry": None, "trace_id": context.get("trace_id"),
+        "faq_entry": (outcome.get("faq") or {}).get("choice"), "faq": outcome.get("faq"),
+        "trace_id": context.get("trace_id"),
         "requested_slot": outcome.get("window_asked") or (reply or {}).get("requested_window"),
         "slots_offered": outcome.get("offered") or [],
         "customer_choice": context.get("value") if context.get("kind") == "key" else (reply or {}).get("intent"),

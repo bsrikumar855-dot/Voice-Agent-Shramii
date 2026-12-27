@@ -1,4 +1,4 @@
-"""Command line: check, seed, demo, replay, tickets, resolve, retry-logs."""
+"""Command line: check, seed, demo, replay, tickets, resolve, retry-logs, faq-eval, extract-eval, evaluate."""
 
 import argparse
 import json
@@ -137,6 +137,10 @@ def main(argv: list[str] | None = None) -> int:
     resolve_cmd.add_argument("handoff_id", type=int)
     resolve_cmd.add_argument("action")
     commands.add_parser("retry-logs", help="send pending MongoDB records")
+    faq_cmd = commands.add_parser("faq-eval", help="live FAQ gate, added to docs/faq_results.md")
+    faq_cmd.add_argument("--holdout", action="store_true", help="the untuned question set")
+    commands.add_parser("evaluate", help="scenarios scripted, then live 3 times, added to docs/results.md")
+    commands.add_parser("extract-eval", help="live extraction samples, added to docs/extraction_results.md")
     args = parser.parse_args(argv)
 
     try:
@@ -161,6 +165,12 @@ def main(argv: list[str] | None = None) -> int:
             return tickets()
         if args.command == "resolve":
             return resolve(args.handoff_id, args.action)
+        if args.command in ("faq-eval", "extract-eval", "evaluate"):
+            from shramii import evaluate
+
+            if args.command == "evaluate":
+                return evaluate.scenarios()
+            return evaluate.faq(args.holdout) if args.command == "faq-eval" else evaluate.samples()
         return retry_logs()
     except Exception as error:
         print(f"ERROR {type(error).__name__}: {config.redact(error)}", file=sys.stderr)

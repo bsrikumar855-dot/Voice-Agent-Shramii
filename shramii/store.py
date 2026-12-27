@@ -122,10 +122,10 @@ class BookingStore:
                 )
 
             outcome = {k: proposal.get(k) for k in
-                       ("action", "reason_code", "reason", "priority", "blocks_visit", "pending", "key", "counts")}
+                       ("action", "reason_code", "reason", "priority", "blocks_visit", "pending", "key", "counts", "check")}
             outcome.update(say=list(proposal.get("say") or []), offered=list(proposal.get("offered") or []),
                            window_asked=proposal.get("window"), tickets=[], promoted=None,
-                           faq_answer=context.get("faq_answer"))
+                           faq_answer=context.get("faq_answer"), faq=context.get("faq"))
 
             resolve = proposal.get("resolve")
             ticket_row = None
