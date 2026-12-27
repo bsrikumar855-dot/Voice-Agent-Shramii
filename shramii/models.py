@@ -1,0 +1,27 @@
+"""What the model reads out of one customer reply (SPEC.md section 7)."""
+
+from typing import Literal
+
+from pydantic import BaseModel, model_validator
+
+
+class CustomerReply(BaseModel):
+    intent: Literal["confirm", "cancel", "reschedule", "not_available", "question", "opt_out", "give_details", "unclear"]
+    appliance: str | None
+    problem: str | None
+    landmark: str | None
+    time_phrase: str | None        # the customer's own words
+    requested_window: Literal["09:00", "11:00", "14:00", "16:00"] | None   # null when vague
+    other_day: str | None          # words such as "day after tomorrow"
+    question: str | None
+    urgent: bool
+    opt_out: bool
+    language: Literal["en", "hi", "hinglish"]
+
+    @model_validator(mode="after")
+    def cross_field_checks(self) -> "CustomerReply":
+        if self.requested_window and not self.time_phrase:
+            raise ValueError("requested_window needs the customer's time_phrase")
+        if self.intent == "question" and not self.question:
+            raise ValueError("intent 'question' needs a question")
+        return self
