@@ -1,0 +1,31 @@
+{
+  "note": "Written before the FAQ and the search. expect is an entry ID or NONE.",
+  "answerable": [
+    {"id": "A01", "language": "en", "question": "What is the inspection charge?", "expect": "visit_fee"},
+    {"id": "A02", "language": "hinglish", "question": "Technician aane ka kitna charge hai?", "expect": "visit_fee"},
+    {"id": "A03", "language": "hinglish", "question": "UPI se payment kar sakte hain?", "expect": "payment_methods"},
+    {"id": "A04", "language": "hi", "question": "आपके तकनीशियन किस-किस समय आते हैं?", "expect": "service_windows"},
+    {"id": "A05", "language": "en", "question": "Do you repair washing machines?", "expect": "appliances_covered"},
+    {"id": "A06", "language": "hi", "question": "मरम्मत के बाद कितने दिन की वारंटी मिलती है?", "expect": "repair_warranty"},
+    {"id": "A07", "language": "en", "question": "Is there any fee if I cancel the visit?", "expect": "cancellation_charge"},
+    {"id": "A08", "language": "en", "question": "Do you use genuine spare parts?", "expect": "spare_parts_quality"},
+    {"id": "A09", "language": "hinglish", "question": "Technician ke paas ID card hoga kya?", "expect": "technician_identity"},
+    {"id": "A10", "language": "hi", "question": "क्या विज़िट के समय घर पर किसी का होना ज़रूरी है?", "expect": "someone_at_home"},
+    {"id": "A11", "language": "hinglish", "question": "Technician ke aane se pehle mujhe kya karna chahiye?", "expect": "before_the_visit"},
+    {"id": "A12", "language": "hi", "question": "काम के बाद बिल मिलेगा क्या?", "expect": "bill_receipt"}
+  ],
+  "unanswerable": [
+    {"id": "U01", "kind": "repair_cost", "language": "en", "question": "How much will the repair cost?"},
+    {"id": "U02", "kind": "repair_cost", "language": "hinglish", "question": "Total repair ka kharcha kitna hoga?"},
+    {"id": "U03", "kind": "repair_cost", "language": "hi", "question": "मरम्मत का कुल खर्च कितना आएगा?"},
+    {"id": "U04", "kind": "part_price", "language": "en", "question": "What does a new compressor cost?"},
+    {"id": "U05", "kind": "part_price", "language": "hinglish", "question": "Compressor badalne ka kitna lagega?"},
+    {"id": "U06", "kind": "part_price", "language": "hi", "question": "फ्रिज का नया थर्मोस्टेट कितने का है?"},
+    {"id": "U07", "kind": "ambiguous_cost", "language": "en", "question": "How much is it?"},
+    {"id": "U08", "kind": "ambiguous_cost", "language": "hinglish", "question": "Kitna paisa lagega?"},
+    {"id": "U09", "kind": "ambiguous_cost", "language": "hi", "question": "कितना लगेगा?"},
+    {"id": "U10", "kind": "refund", "language": "en", "question": "Is the visit charge refundable?"},
+    {"id": "U11", "kind": "discount", "language": "hinglish", "question": "Koi discount milega kya?"},
+    {"id": "U12", "kind": "other", "language": "hi", "question": "क्या आप पुराना फ्रिज खरीदते हैं?"}
+  ]
+}

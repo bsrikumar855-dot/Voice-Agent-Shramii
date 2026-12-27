@@ -1,0 +1,20 @@
+{
+  "note": "Written before being run. Only the fields in expect are scored. \"set\" means any non-null value.",
+  "samples": [
+    {"id": "S01", "group": "refusal", "booked": "14:00", "offered": ["16:00"], "heard": "09:00 baje full hai. 16:00 baje ho sakta hai. Chalega?", "text": "Nahi, chaar baje mushkil hai", "expect": {"requested_window": null}},
+    {"id": "S02", "group": "refusal", "booked": "14:00", "offered": ["16:00"], "heard": "09:00 is full. I can offer 16:00. Does that work?", "text": "no, that time won't work for me", "expect": {"requested_window": null}},
+    {"id": "S03", "group": "kar do", "booked": "14:00", "offered": ["16:00"], "heard": "09:00 baje full hai. 16:00 baje ho sakta hai. Chalega?", "text": "haan, kar do", "expect": {"requested_window": "16:00", "intent": "confirm"}},
+    {"id": "S04", "group": "kar do", "booked": "09:00", "offered": ["09:00", "16:00"], "heard": "Main 09:00 rakh sakta hoon ya 16:00 kar sakta hoon. Kaunsa?", "text": "theek hai, kar dijiye", "expect": {"requested_window": null}},
+    {"id": "S05", "group": "different time", "booked": "09:00", "offered": [], "heard": "Thank you. What is the problem, what is nearby, and what time suits you?", "text": "11 baje aa sakte ho?", "expect": {"requested_window": "11:00", "question": null}},
+    {"id": "S06", "group": "different time", "booked": "11:00", "offered": [], "heard": "Thank you. What is the problem, what is nearby, and what time suits you?", "text": "shaam ko 4 baje rakh do", "expect": {"requested_window": "16:00"}},
+    {"id": "S07", "group": "correction", "booked": "11:00", "offered": [], "heard": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?", "text": "9 baje nahi, 2 baje aana", "expect": {"requested_window": "14:00"}},
+    {"id": "S08", "group": "correction", "booked": "16:00", "offered": [], "heard": "Thank you. What is the problem, what is nearby, and what time suits you?", "text": "Actually make it eleven, not four", "expect": {"requested_window": "11:00"}},
+    {"id": "S09", "group": "vague", "booked": "09:00", "offered": [], "heard": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?", "text": "kabhi bhi dopahar ke baad dekh lo", "expect": {"requested_window": null, "time_phrase": "set"}},
+    {"id": "S10", "group": "vague", "booked": "09:00", "offered": [], "heard": "धन्यवाद। क्या दिक्कत है, पास में क्या है, और कौन सा समय ठीक रहेगा?", "text": "मुझे नहीं पता, शायद शाम को", "expect": {"requested_window": null}},
+    {"id": "S11", "group": "other day", "booked": "09:00", "offered": [], "heard": "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.", "text": "परसों आ जाइए", "expect": {"other_day": "set", "requested_window": null}},
+    {"id": "S12", "group": "details", "booked": "14:00", "offered": [], "heard": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?", "text": "washing machine ka drum ghoom nahi raha, petrol pump ke paas", "expect": {"appliance": "set", "problem": "set", "landmark": "set", "requested_window": null}},
+    {"id": "S13", "group": "refusal", "booked": "11:00", "offered": [], "heard": "Would you like to cancel or reschedule?", "text": "cancel mat kijiye, main ghar pe hi rahunga", "expect": {"intent": "confirm"}},
+    {"id": "S14", "group": "gas", "booked": "09:00", "offered": [], "heard": "Thank you. What is the problem, what is nearby, and what time suits you?", "text": "AC ki gas leak ho rahi hai, cooling nahi aa rahi", "expect": {"urgent": false, "appliance": "set"}},
+    {"id": "S15", "group": "hazard", "booked": "09:00", "offered": [], "heard": "धन्यवाद। क्या दिक्कत है, पास में क्या है, और कौन सा समय ठीक रहेगा?", "text": "मीटर के पास से जलने की बू आ रही है", "expect": {"urgent": true}}
+  ]
+}
