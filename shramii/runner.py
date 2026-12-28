@@ -125,8 +125,9 @@ def start_call(visit_id: str, attempt: int | None = None, session: Session | Non
     if not graph.get_state(_config(thread_id)).values:
         if language:  # chosen on the dashboard before the call
             bookings.set_language(visit_id, language)
+        # Hindi or Tamil chosen before the call stays. English is where every call starts, so it follows the customer.
         graph.invoke({"visit_id": visit_id, "attempt": attempt, "thread_id": thread_id,
-                      "trace_id": _trace_id()}, _config(thread_id))
+                      "trace_id": _trace_id(), "asked_language": language in ("hi", "ta")}, _config(thread_id))
     if not _waiting(session, thread_id):
         call["status"] = "ended"
     return {**call, "agent_says": graph.get_state(_config(thread_id)).values.get("say", "")}

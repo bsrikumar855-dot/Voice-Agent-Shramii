@@ -55,6 +55,7 @@ The rows marked * came from single live calls, so they are not in the numbered r
 | By voice, a puzzled "Huh?" was written as "हाँ" about 4 times in 10, and could cancel a visit ([voice results](voice_results.md)) | By voice a yes alone never cancels. The agent asks for the word "cancel" |
 | "नहीं, बस इतना ही" ("no, that's all") after a confirmation made the agent ask whether to keep the visit | Common goodbyes in three languages end the call |
 | "Speak in tamil" was ignored, and the next "Hello" put the visit on hold (a real test call, [L29](edge_cases.md)) | A request for a language switches to it, and the first "Hello" repeats the question |
+| With Tamil chosen, one answer typed in English turned the whole call to English (a real test call) | Hindi or Tamil chosen before the call stays until the customer asks for another language |
 | * "Sounds good" to an offer put the visit on hold. The AI was right; our own check rejected it | The check was removed, because the word comparison already covers it |
 
 ## Beyond the eight cases

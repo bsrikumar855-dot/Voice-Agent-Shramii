@@ -30,7 +30,7 @@ class CallState(TypedDict, total=False):
     event: dict               # {event_id, kind, value}
     flags: dict
     small_talk: str | None    # "hello", or the language that this reply asks for
-    asked_language: bool      # the customer asked for the language, so a reply in English letters does not change it
+    asked_language: bool      # chosen before the call or asked for in it, so a reply in English letters does not change it
     reply: dict | None        # the validated CustomerReply for this turn
     details: dict
     time: dict                # requested_window, time_phrase, other_day across turns
@@ -50,7 +50,7 @@ def build_graph(store, model, mongo_db, checkpointer, faq):
         slot = current_slot(state["visit_id"], store.slots(visit["service_date"]))
         language = words.reply_language("", None, visit["language"])
         return {"say": replies.opening(slot and slot["window_start"], language), "pending": "menu",
-                "turn": 0, "time": {}, "check": None, "small_talk": None, "asked_language": False,
+                "turn": 0, "time": {}, "check": None, "small_talk": None,
                 "details": {k: visit[k] for k in ("appliance", "problem", "landmark") if visit[k]}, "counts": {},
                 "offered": [], "language": language, "address_on_file": bool(visit["address"])}
 

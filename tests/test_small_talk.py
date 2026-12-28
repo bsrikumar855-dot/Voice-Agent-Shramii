@@ -116,3 +116,32 @@ def test_the_reason_is_useful_to_a_person(demo_day):
     call.send("Speak in Tamil")
     assert call.last["outcome"]["reason"] == "V02 asked to speak Tamil; the open question is repeated."
     assert rows("SELECT count(*) AS n FROM call_responses")[0]["n"] == 2
+
+
+def chosen(app, visit_id, language, *replies):
+    page = app(*replies)
+    page.selectbox(key="language").select(language).run()
+    return say(call(page, visit_id), "1")
+
+
+def test_a_language_chosen_before_the_call_stays_when_the_customer_types_english(app):
+    """The user's V05 call: it began in Tamil, and "Fridge problem , not proper cooling" turned it to English."""
+    page = chosen(app, "V05", "ta", said("give_details", **FRIDGE, language="en"),
+                  said("reschedule", landmark="temple", time_phrase="4 PM", requested_window="16:00", language="en"))
+    page = say(page, "Fridge problem , not proper cooling")
+    assert "அடையாளம்" in spoken(page)[-1]
+    page = say(page, "Near the temple, but can we change that to 4 PM?")
+    assert "மாத்தியாச்சு" in spoken(page)[-1] and where("V05") == ("confirmed", "Bala", "16:00")
+    page = say(page, "Speak in English")
+    assert spoken(page)[-1] == "Sure, we can speak in English. Anything else?"
+
+
+def test_a_chosen_hindi_stays_too(app):
+    page = say(chosen(app, "V02", "hi", said("give_details", **FRIDGE, language="en")), "My fridge is not cooling")
+    assert spoken(page)[-1].startswith("Samajh gaya. Ghar ke paas")
+
+
+@pytest.mark.parametrize("language", ["en", "saved"])
+def test_english_and_as_saved_still_follow_the_customer(app, language):
+    page = say(chosen(app, "V02", language, said("give_details", **FRIDGE, language="hinglish")), "Fridge thanda nahi ho raha")
+    assert spoken(page)[-1].startswith("Samajh gaya. Ghar ke paas")

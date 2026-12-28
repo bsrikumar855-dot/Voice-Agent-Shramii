@@ -126,7 +126,8 @@ customer might say.
 | Agent | Done! Your visit is confirmed for tomorrow, 9 to 11 AM. Anything else? |
 
 A call from the dashboard starts in English, unless you choose Hindi, Tamil or "As saved" beside **Start call**. It then follows
-the customer into Hindi, Hinglish or Tamil. "Speak in Tamil" also works, and stays until the customer changes it again. There is no language key, because 1 must mean "confirm".
+the customer into Hindi, Hinglish or Tamil. A chosen Hindi or Tamil stays, even when
+the customer answers in English. "Speak in Tamil" does the same during a call, and "Speak in English" changes it back. There is no language key, because 1 must mean "confirm".
 
 ### Speaking instead of typing
 
