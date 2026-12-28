@@ -139,6 +139,11 @@ table.list thead th { border-top: 0; background: var(--tint); color: var(--ink);
 [data-testid="stHeader"] { background: transparent; }
 @media (min-width: 768px) { [data-testid="stHeader"] { display: none; } }
 @media (max-width: 767px) { [data-testid="stMainBlockContainer"] { padding: 2.5rem 1rem 3rem; } }
+/* Not enough room for two panels: put the board under the call */
+@media (max-width: 1000px) {
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]) { flex-direction: column; }
+  [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { width: 100%; min-width: 0; flex: 1 1 auto; }
+}
 @media (max-width: 640px) {
   .slip { padding: .4rem; font-size: .8125rem; }
   .stHtml dl.facts { grid-template-columns: 1fr; gap: 0; }
