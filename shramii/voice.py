@@ -60,17 +60,24 @@ def _length_and_loudness(wav: bytes) -> tuple[float, float]:
 
 
 def listen(wav: bytes) -> str:
-    """What was said, or "" when nothing was. Raises TooLong for a recording of 30 seconds or more."""
+    """What was said, or "" when nothing was understood. Raises TooLong for a recording of 30 seconds or more.
+
+    Sarvam finds the language itself, because a customer may change it. When it names one that we do not speak (a short
+    "हाँ" has come back in Odia), nothing was understood. Telling it the language instead turned "Huh?" into "हाँ".
+    """
     seconds, loudness = _length_and_loudness(wav)
     if seconds >= LONGEST:
         raise TooLong(f"{seconds:.0f} seconds")
     if loudness < SILENT:
         return ""  # Seen live: from pure silence Sarvam wrote a whole sentence about a cooker
     client = _client()
-    heard = _twice(lambda: client.speech_to_text.transcribe(
+    answer = _twice(lambda: client.speech_to_text.transcribe(
         file=("speech.wav", wav, "audio/wav"), model=LISTEN_MODEL, mode="transcribe", language_code="unknown",
-        keyterms=KEYTERMS, request_options=OPTIONS)).transcript.strip()
-    return heard if re.search(r"\w", heard) else ""
+        keyterms=KEYTERMS, request_options=OPTIONS))
+    heard = answer.transcript.strip()
+    if answer.language_code not in (None, *CODES.values()) or not re.search(r"\w", heard):
+        return ""
+    return heard
 
 
 def as_typed(heard: str, pending: str | None, check: dict | None) -> tuple[str, str]:

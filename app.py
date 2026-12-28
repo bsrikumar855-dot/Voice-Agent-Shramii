@@ -149,7 +149,7 @@ def draw_controls(call: dict, last: dict):
     question = last.get("pending", "menu")
     event_id = call["next_event_id"]
     common = (call["thread_id"], event_id)
-    voice_desk.microphone(*common, question, last.get("check"), send)
+    voice_desk.microphone(*common, last, send)
     with st.container(key="keypad", horizontal=True, gap="small"):
         for key, label in KEYS.items():
             st.button(label, on_click=send, args=(*common, "key", key), key=f"key {key} {event_id}")

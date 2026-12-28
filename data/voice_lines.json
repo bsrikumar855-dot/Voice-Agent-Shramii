@@ -1,0 +1,111 @@
+{
+ "en": [
+  {
+   "say": "Fridge is not cooling",
+   "kind": "details"
+  },
+  {
+   "say": "Near the temple, that time is fine",
+   "kind": "landmark"
+  },
+  {
+   "say": "9 AM please",
+   "kind": "time",
+   "want": "09:00"
+  },
+  {
+   "say": "Yes",
+   "kind": "yes"
+  },
+  {
+   "say": "There is a burning smell from the microwave",
+   "kind": "danger"
+  },
+  {
+   "say": "Do not call me again",
+   "kind": "opt-out"
+  },
+  {
+   "say": "How much will the repair cost?",
+   "kind": "question"
+  }
+ ],
+ "hi": [
+  {
+   "say": "फ्रिज ठंडा नहीं हो रहा है",
+   "kind": "details"
+  },
+  {
+   "say": "मंदिर के पास, हाँ वो टाइम ठीक है",
+   "kind": "landmark"
+  },
+  {
+   "say": "शाम चार बजे",
+   "kind": "time",
+   "want": "16:00"
+  },
+  {
+   "say": "हाँ",
+   "kind": "yes"
+  },
+  {
+   "say": "नहीं",
+   "kind": "no"
+  },
+  {
+   "say": "हाँ? क्या बोला?",
+   "kind": "what?"
+  },
+  {
+   "say": "मुझे विज़िट कैंसिल करनी है",
+   "kind": "cancel"
+  },
+  {
+   "say": "बर्निंग स्मेल आ रही है",
+   "kind": "danger"
+  },
+  {
+   "say": "मुझे दोबारा कॉल मत करना",
+   "kind": "opt-out"
+  }
+ ],
+ "ta": [
+  {
+   "say": "ஃப்ரிட்ஜ்ல கூலிங் இல்ல",
+   "kind": "details"
+  },
+  {
+   "say": "கோயில் பக்கத்துல, அந்த நேரம் சரி",
+   "kind": "landmark"
+  },
+  {
+   "say": "சாயங்காலம் நாலு மணிக்கு",
+   "kind": "time",
+   "want": "16:00"
+  },
+  {
+   "say": "ஆமாங்க",
+   "kind": "yes"
+  },
+  {
+   "say": "வேண்டாம்",
+   "kind": "no"
+  },
+  {
+   "say": "ஆமா? என்ன சொன்னீங்க?",
+   "kind": "what?"
+  },
+  {
+   "say": "எனக்கு விசிட் கேன்சல் பண்ணணும்",
+   "kind": "cancel"
+  },
+  {
+   "say": "கருகுற வாசனை வருது",
+   "kind": "danger"
+  },
+  {
+   "say": "எனக்கு திரும்ப கால் பண்ணாதீங்க",
+   "kind": "opt-out"
+  }
+ ]
+}

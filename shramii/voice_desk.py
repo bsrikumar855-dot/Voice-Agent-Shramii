@@ -45,7 +45,7 @@ def play_reply(slot):
     line["played"] = True
 
 
-def microphone(thread_id: str, event_id: str, pending: str | None, check: dict | None, send):
+def microphone(thread_id: str, event_id: str, last: dict, send):
     """One recording is one turn. Its key changes before it is used, so it can never be sent twice."""
     if not is_on():
         return
@@ -67,7 +67,7 @@ def microphone(thread_id: str, event_id: str, pending: str | None, check: dict |
             log.warning("listening failed: %s", type(error).__name__)
             note = NOT_LISTENED
     if heard:
-        kind, value = voice.as_typed(heard, pending, check)
+        kind, value = voice.as_typed(heard, last.get("pending", "menu"), last.get("check"))
         st.caption(f"Heard: {heard}")
         with st.spinner("The agent is answering"):
             send(thread_id, event_id, kind, value)

@@ -36,7 +36,8 @@ class Sarvam:
         line = self.lines.pop(0)
         if isinstance(line, Exception):
             raise line
-        return type("Heard", (), {"transcript": line})
+        text, language = line if isinstance(line, tuple) else (line, "en-IN")
+        return type("Heard", (), {"transcript": text, "language_code": language})
 
     def convert(self, **request):
         self.said.append((request["text"], request["language_code"], request["speaker"]))
@@ -88,6 +89,18 @@ def test_the_request_to_listen(sarvam):
     request = heard.listened[0]
     assert (request["model"], request["mode"], request["language_code"]) == ("saaras:v4", "transcribe", "unknown")
     assert request["keyterms"] == ["fridge", "geyser", "microwave", "washing machine"]
+
+
+def test_a_language_we_do_not_speak_counts_as_not_heard(app, sarvam):
+    """Seen live: a plain "हाँ" was written in Odia. Listening again as Hindi also turned "Ah" and "Huh?" into "हाँ",
+    which could cancel a visit nobody agreed to cancel. So the customer is asked to say it again."""
+    stand_in = sarvam(("ହଁ।", "od-IN"), ("Huh.", "en-IN"))
+    page = click(call(with_voice(app(said("unclear"))), "V02"), "2")
+    page = record(page)
+    assert [w.value for w in page.warning] == [voice_desk.NOT_HEARD] and len(stand_in.listened) == 1
+    assert events() == [("key", "2")] and where("V02")[0] == "booked"
+    page = record(page)
+    assert events() == [("key", "2"), ("text", "Huh.")] and where("V02")[0] == "booked"
 
 
 def test_silence_is_never_sent_because_sarvam_invents_words_for_it(sarvam):
