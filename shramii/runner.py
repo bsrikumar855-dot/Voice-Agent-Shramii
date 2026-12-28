@@ -13,6 +13,7 @@ from langgraph.types import Command
 
 from shramii import config as settings
 from shramii import guardrails, handoffs, llm, mongo, rag, seed, store
+from shramii.decision import asks_time
 from shramii.extraction import ExtractionFailed
 from shramii.graph import build_graph
 
@@ -128,10 +129,13 @@ def start_call(visit_id: str, attempt: int | None = None, session: Session | Non
     return {**call, "agent_says": graph.get_state(_config(thread_id)).values.get("say", "")}
 
 
-def clean_input(kind: str, value: str) -> tuple[str, str]:
-    """Drop control characters, and read text that is only one phone key as that key."""
+def clean_input(kind: str, value: str, asked_time: bool) -> tuple[str, str]:
+    """Drop control characters, and read text that is only one phone key as that key.
+
+    A digit typed right after we asked about a time is a time: "14:00 or 16:00?" "2".
+    """
     value = "".join(c for c in value if c in "\n\t" or unicodedata.category(c) != "Cc")
-    if kind == "text" and re.fullmatch(r"[0-9*#]", value.strip()):
+    if kind == "text" and re.fullmatch(r"[*#]" if asked_time else r"[0-9*#]", value.strip()):
         return "key", value.strip()
     return kind, value
 
@@ -156,7 +160,6 @@ def send_turn(thread_id: str, event_id: str, kind: str, value: str, session: Ses
     if not event_id.startswith(thread_id + ":"):
         raise ValueError("The event does not belong to this call")
     _, visit_id, attempt = thread_id.split(":")
-    kind, value = clean_input(kind, value)
     if session is None:
         with _session() as opened:
             try:
@@ -175,11 +178,14 @@ def send_turn(thread_id: str, event_id: str, kind: str, value: str, session: Ses
                 return {"status": "suppressed"}
             if bookings.thread_failed(thread_id) or graph.get_state(config).next in ((), ("await_human",)):
                 return {"status": "ended"}
+            state = graph.get_state(config).values
+            kind, value = clean_input(kind, value, asks_time(state.get("pending"), state.get("check")))
             if kind == "text" and isinstance(session.model, _LazyModel):
                 flags = guardrails.check(value)
                 if not (flags["urgent"] or flags["opt_out"]):
                     settings.require("SARVAM_API_KEY")  # a missing key must not hold the visit
-            bookings.save_event(event_id, visit_id, int(attempt), kind, value)
+            saved = bookings.save_event(event_id, visit_id, int(attempt), kind, value)
+        kind, value = saved["kind"], saved["value"]  # the first delivery is the one that counts
 
         pending = graph.get_state(config).next
         if pending and pending != ("wait_for_reply",):

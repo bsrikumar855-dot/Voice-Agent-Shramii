@@ -75,13 +75,13 @@ Example: "I won't be home tomorrow. Can you come Friday? How much will it cost?"
 | 13 | Confirmed, details complete | Commit the confirmation |
 | 14 | Missing or unclear details | Ask once. If problem, location or agreed time is still unclear, hold and escalate. An optional landmark can be missing when a verified address is already on file. |
 | 15 | Unrecognised intent | Ask once, then hold and escalate if the customer remains unclear. |
-| 16 | Asks for a person, wrong number or a complaint (`needs_person`) | Hold and open one ticket at once |
+| 16 | Asks for a person, wrong number or a complaint (`needs_person`) | Hold and open one ticket at once. After a confirmation: keep the visit confirmed, open one ticket that does not block it, say that a person will contact them and end the call |
 | 17 | Cannot talk now (`call_later`) | First call: queue the one retry, as for no answer. Second: hold, ticket. After a confirmation: change nothing |
 
 - Treat key 2 as the explicit menu cancellation. Before committing, say "I'll cancel your <time> visit. Say no now if that's a mistake." Silence, a clear yes or "cancel" cancels. An objection stops it, including "galti se dab gaya" and "wrong button". Ask any unclear reply once more, then hold. Silence is recorded as `no_answer` but does not count as an unanswered call under rule 3. "Cancel it" in free text cancels at once only as the answer to our own cancel question. Otherwise ask the yes/no question first. Use the actual slot in the acknowledgement after commit. Silence never constitutes a new instruction. Key 1 and key 3 both lead to the detail questions, unless the details are already on file, as for a promoted visit: then key 1 confirms at once. Choose the reply language by script: Devanagari text gets Hindi, and Latin script is never answered in Devanagari.
 - For a burning smell, stop the repair script and flag an urgent human review. Avoid diagnosis or instructions to touch the appliance. For a suspected gas leak, never ask the caller to operate a switch or plug. Use a separate prompt directing the caller away from the hazard and to emergency help from a safe location. See [IndianOil guidance](https://www.iocl.com/General%20Guidelines%20During%20Emergency). Never promise a callback to a customer who opted out. When a rule answers before the AI and the text is in Latin script, say the message in English and then Hinglish. Every hazard message says that a person will review it.
 - **Code checks the customer's own words before any move, cancel or release.** It reads the hour, refusals and "don't cancel" itself. When the words and the model disagree, nothing changes: ask one yes/no question, then hold if still unclear. A confirmation in free text needs a clear yes, a matching time or new details.
-- Text that is only one key (0 to 9, `*` or `#`) is that key press. Control characters are removed.
+- Text that is only one key (0 to 9, `*` or `#`) is that key press. The exception is a digit typed right after the agent offered or asked about a time: that is a time. Keypad buttons are always keys. Control characters are removed.
 - Read am, pm, subah, dopahar, shaam and raat with the hour. A time outside working hours is never a window: offer real openings.
 - After a move or a confirmation, the "asked once" counters start again. A new request for a full time is told it is full, and the current slot stays.
 - If the demo day is not tomorrow, no call starts (`out_of_date`) until the demo is reset.
@@ -291,7 +291,7 @@ Also test the unresolved versions: case 3 with no clear answer, and case 4 that 
 | Rules | Every row in section 4, guardrail matches and near-misses | Nothing |
 | Database | Concurrent moves, replay before and after commit, waitlist promotion and delayed log delivery | PostgreSQL and an unavailable or stubbed log sink |
 | Flow | All 8 cases, full day, handoff resume after restart and MongoDB recovery | Both databases and scripted model |
-| Live | Same 8 cases with real model access, 14 edge cases, 15 extraction samples and the FAQ set | Both databases, Sarvam key and LangSmith |
+| Live | Same 8 cases with real model access, 18 edge cases, 15 extraction samples and the FAQ set | Both databases, Sarvam key and LangSmith |
 
 - From a clean seed, send three requests at once for the two open 16:00 slots. Exactly two win and the third keeps its original slot. Replay the winning and losing events. No extra promotion may occur.
 - Keep `PostgresSaver` and one resume-after-restart test.

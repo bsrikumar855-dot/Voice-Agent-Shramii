@@ -22,12 +22,12 @@
       {"kind": "text", "value": "Cancel it", "model": {"intent": "cancel", "language": "en"},
        "expect": {"status": "cancelled", "slot": null, "tickets": 0, "waitlist": {"W01": "promoted", "W02": "waiting"}, "promoted": "W01"}}
     ]},
-    {"id": "V05", "customer": "Asks what the whole repair will cost", "outcome": "Stays confirmed; no price invented; a person follows up", "case": "7", "title": "Asks the total repair cost", "turns": [
+    {"id": "V05", "customer": "Asks \"How much will the repair cost?\"", "outcome": "Stays confirmed; no price invented; a person follows up", "case": "7", "title": "Asks the total repair cost", "turns": [
       {"kind": "key", "value": "1", "expect": {"status": "booked", "slot": "Bala 11:00", "tickets": 0}},
       {"kind": "text", "value": "Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
        "model": {"intent": "give_details", "appliance": "washing machine", "problem": "not draining", "landmark": "opposite the bank", "time_phrase": "11 baje", "requested_window": "11:00"},
        "expect": {"status": "confirmed", "slot": "Bala 11:00", "tickets": 0}},
-      {"kind": "text", "value": "Poori repair ka total kitna lagega?", "model": {"intent": "question", "question": "Poori repair ka total kitna lagega?"},
+      {"kind": "text", "value": "How much will the repair cost?", "model": {"intent": "question", "question": "How much will the repair cost?", "language": "en"},
        "expect": {"status": "confirmed", "slot": "Bala 11:00", "tickets": 1, "ticket": {"priority": "normal", "blocks_visit": false}, "no_price": true}}
     ]},
     {"id": "V06", "customer": "Reports a burning smell", "outcome": "Safety message, urgent ticket, held; the AI is not asked", "case": "6", "title": "Burning smell", "turns": [

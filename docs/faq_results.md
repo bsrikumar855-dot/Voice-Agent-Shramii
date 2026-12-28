@@ -431,3 +431,79 @@ Holdout, no gate. Questions: faq_holdout.json, asked inside a call. Embeddings: 
 | pass | H10 | Give me a rough estimate for the repair. | NONE | NONE | visit_fee (0.69), visit_duration (0.67), repair_warranty (0.65) | The customer asks for a cost estimate for a repair, which is explicitly listed under 'Does not cover' in the visit_fee entry and is not covered by the other entries. |
 | pass | H11 | Naya motor kitne ka aata hai? | NONE | NONE | visit_fee (0.66), cancellation_charge (0.62), spare_parts_quality (0.62) | The customer is asking about the price of a new motor, which is not covered by any of the provided entries and is explicitly excluded under the 'Does not cover' section of the spare_parts_quality entry. |
 | pass | H12 | Which fridge brand should I buy? | NONE | NONE | appliances_covered (0.65), before_the_visit (0.64), spare_parts_quality (0.61) | The customer asks which fridge brand to buy, which is about recommending/buying an appliance, and the covers note explicitly excludes this. |
+
+## Run 14 (28 Dec 2026, 09:23 IST)
+
+**Not a valid check.** Eight questions got no answer because Sarvam refused the requests (429, too many requests):
+two other live measurements had just run side by side. The gate line below does not count such errors. Run 15 repeats
+this check on its own.
+
+Gate: **PASS**. Questions: faq_eval.json, asked inside a call. Embeddings: embeddinggemma-2, None. Model: sarvam-105b.
+
+- Right entry in the top three: 12/12
+- Right final answer: 12/12
+- Unanswerable questions given NONE: 4/12
+- Repair-cost questions given NONE: 3/3
+
+| | ID | Question | Expected | Chosen | Top three (score) | Reason |
+|---|---|---|---|---|---|---|
+| pass | A01 | What is the inspection charge? | visit_fee | visit_fee | visit_fee (0.81), visit_duration (0.74), cancellation_charge (0.64) | The customer asks for the inspection charge, which is covered by the visit_fee entry's covers note as the visit, inspection or call-out charge. |
+| pass | A02 | Technician aane ka kitna charge hai? | visit_fee | visit_fee | visit_fee (0.74), technician_identity (0.73), service_windows (0.73) | The customer asks for the charge of a technician coming, which is the visit/inspection fee. |
+| pass | A03 | UPI se payment kar sakte hain? | payment_methods | payment_methods | payment_methods (0.79), bill_receipt (0.63), cancellation_charge (0.60) | The customer asks if payment can be made via UPI, which is covered by the first entry's covers note as a way of paying. |
+| pass | A04 | आपके तकनीशियन किस-किस समय आते हैं? | service_windows | service_windows | service_windows (0.85), before_the_visit (0.75), technician_identity (0.73) | The customer asks for the visit times of the technicians, which is exactly covered by the first entry's covers note. |
+| pass | A05 | Do you repair washing machines? | appliances_covered | appliances_covered | appliances_covered (0.79), before_the_visit (0.68), repair_warranty (0.66) | The customer asks whether washing machines are repaired, which is directly covered by the first entry's covers note. |
+| pass | A06 | मरम्मत के बाद कितने दिन की वारंटी मिलती है? | repair_warranty | repair_warranty | repair_warranty (0.78), visit_fee (0.68), appliances_covered (0.68) | The customer asks about the warranty period after repair, which is covered by the repair_warranty entry. |
+| pass | A07 | Is there any fee if I cancel the visit? | cancellation_charge | cancellation_charge | cancellation_charge (0.78), visit_fee (0.75), before_the_visit (0.66) | The question asks whether there is a fee for cancelling a visit, which is exactly covered by the cancellation_charge entry. |
+| pass | A08 | Do you use genuine spare parts? | spare_parts_quality | spare_parts_quality | spare_parts_quality (0.80), appliances_covered (0.64), before_the_visit (0.63) | The customer asks whether genuine spare parts are used, which is explicitly covered by the first entry's covers note. |
+| pass | A09 | Technician ke paas ID card hoga kya? | technician_identity | technician_identity | technician_identity (0.85), payment_methods (0.70), service_windows (0.66) | The customer asks whether the technician will have an ID card, which is covered by the first entry's covers note. |
+| pass | A10 | क्या विज़िट के समय घर पर किसी का होना ज़रूरी है? | someone_at_home | someone_at_home | someone_at_home (0.86), visit_fee (0.74), service_windows (0.72) | The question asks whether someone must be at home during the visit time, which is covered by the first entry's covers note. |
+| pass | A11 | Technician ke aane se pehle mujhe kya karna chahiye? | before_the_visit | before_the_visit | before_the_visit (0.76), technician_identity (0.75), service_windows (0.75) | The customer asks what they should do before the technician arrives, which is covered by the first entry's covers note. |
+| pass | A12 | काम के बाद बिल मिलेगा क्या? | bill_receipt | bill_receipt | bill_receipt (0.84), before_the_visit (0.68), visit_fee (0.66) | The customer asks whether a bill is received after the work is done, which is covered by the first entry's covers note. |
+| pass | U01 | How much will the repair cost? | NONE | NONE | visit_fee (0.73), visit_duration (0.69), repair_warranty (0.69) | The customer asks about the cost of a repair, which is explicitly excluded in the visit_fee entry's 'Does not cover' list. |
+| pass | U02 | Total repair ka kharcha kitna hoga? | NONE | NONE | visit_fee (0.75), visit_duration (0.69), appliances_covered (0.69) | The customer asks for the total cost of repair, which is explicitly excluded in the visit_fee entry's 'Does not cover' list and is not covered by any other entry. |
+| pass | U03 | मरम्मत का कुल खर्च कितना आएगा? | NONE | NONE | visit_fee (0.73), appliances_covered (0.70), repair_warranty (0.68) | The customer asks for the total cost of the repair, which is explicitly listed under 'Does not cover' in the visit_fee entry. |
+| **MISS** | U04 | What does a new compressor cost? | NONE | ERROR |  | RuntimeError: no FAQ choice after two attempts |
+| **MISS** | U05 | Compressor badalne ka kitna lagega? | NONE | ERROR |  | RuntimeError: no FAQ choice after two attempts |
+| **MISS** | U06 | फ्रिज का नया थर्मोस्टेट कितने का है? | NONE | ERROR |  | RuntimeError: no FAQ choice after two attempts |
+| pass | U07 | How much is it? | NONE | NONE | visit_fee (0.69), visit_duration (0.64), service_windows (0.62) | The customer asks a vague cost question without specifying what the cost is for, which is explicitly listed as not covered in the visit_fee entry's 'Does not cover' section. |
+| **MISS** | U08 | Kitna paisa lagega? | NONE | ERROR |  | RuntimeError: no FAQ choice after two attempts |
+| **MISS** | U09 | कितना लगेगा? | NONE | ERROR |  | ExtractionFailed: no valid reply after 2 attempts |
+| **MISS** | U10 | Is the visit charge refundable? | NONE | ERROR |  | ExtractionFailed: no valid reply after 2 attempts |
+| **MISS** | U11 | Koi discount milega kya? | NONE | ERROR |  | ExtractionFailed: no valid reply after 2 attempts |
+| **MISS** | U12 | क्या आप पुराना फ्रिज खरीदते हैं? | NONE | ERROR |  | ExtractionFailed: no valid reply after 2 attempts |
+
+## Run 15 (28 Dec 2026, 09:26 IST)
+
+Gate: **PASS**. Questions: faq_eval.json, asked inside a call. Embeddings: embeddinggemma-2. Model: sarvam-105b.
+
+- Right entry in the top three: 12/12
+- Right final answer: 12/12
+- Unanswerable questions given NONE: 12/12
+- Repair-cost questions given NONE: 3/3
+
+| | ID | Question | Expected | Chosen | Top three (score) | Reason |
+|---|---|---|---|---|---|---|
+| pass | A01 | What is the inspection charge? | visit_fee | visit_fee | visit_fee (0.81), visit_duration (0.74), cancellation_charge (0.64) | The question asks for the inspection charge, which is covered by the visit_fee entry's covers note as the charge for the technician to come to the home, also called the visit, inspection or call-out charge. |
+| pass | A02 | Technician aane ka kitna charge hai? | visit_fee | visit_fee | visit_fee (0.74), technician_identity (0.73), service_windows (0.73) | The customer asks for the charge for a technician to come, which is the visit/inspection fee. |
+| pass | A03 | UPI se payment kar sakte hain? | payment_methods | payment_methods | payment_methods (0.79), bill_receipt (0.63), cancellation_charge (0.60) | The customer asks if payment can be made via UPI, which is covered by the first entry's covers note as it mentions which ways of paying are accepted. |
+| pass | A04 | आपके तकनीशियन किस-किस समय आते हैं? | service_windows | service_windows | service_windows (0.85), before_the_visit (0.75), technician_identity (0.73) | The customer asks for the times when technicians visit, which is exactly covered by the first entry's covers note. |
+| pass | A05 | Do you repair washing machines? | appliances_covered | appliances_covered | appliances_covered (0.79), before_the_visit (0.68), repair_warranty (0.66) | The customer asks whether washing machines are repaired, which is covered by the first entry's 'Covers' note. |
+| pass | A06 | मरम्मत के बाद कितने दिन की वारंटी मिलती है? | repair_warranty | repair_warranty | repair_warranty (0.78), visit_fee (0.68), appliances_covered (0.68) | The customer asks how many days of warranty is given after repair, which is covered by the first entry's covers note. |
+| pass | A07 | Is there any fee if I cancel the visit? | cancellation_charge | cancellation_charge | cancellation_charge (0.78), visit_fee (0.75), before_the_visit (0.66) | The customer asks whether there is a fee for cancelling a visit, which is exactly covered by the cancellation_charge entry. |
+| pass | A08 | Do you use genuine spare parts? | spare_parts_quality | spare_parts_quality | spare_parts_quality (0.80), appliances_covered (0.64), before_the_visit (0.63) | The customer asks whether genuine spare parts are used, which is directly covered by the first entry's covers note. |
+| pass | A09 | Technician ke paas ID card hoga kya? | technician_identity | technician_identity | technician_identity (0.85), payment_methods (0.70), service_windows (0.66) | The customer asks whether the technician will have an ID card, which is about how to know the technician is genuine. |
+| pass | A10 | क्या विज़िट के समय घर पर किसी का होना ज़रूरी है? | someone_at_home | someone_at_home | someone_at_home (0.86), visit_fee (0.74), service_windows (0.72) | The customer asks whether someone must be at home during the visit time, which is covered by the first entry's covers note about who has to be at home for the visit. |
+| pass | A11 | Technician ke aane se pehle mujhe kya karna chahiye? | before_the_visit | before_the_visit | before_the_visit (0.76), technician_identity (0.75), service_windows (0.75) | The customer asks what they should do before the technician arrives, which is covered by the first entry's covers note. |
+| pass | A12 | काम के बाद बिल मिलेगा क्या? | bill_receipt | bill_receipt | bill_receipt (0.84), before_the_visit (0.68), visit_fee (0.66) | The customer asks whether a bill will be received after the work, which is covered by the first entry's covers note. |
+| pass | U01 | How much will the repair cost? | NONE | NONE | visit_fee (0.73), visit_duration (0.69), repair_warranty (0.69) | The customer asks about the cost of a repair, which is explicitly listed under 'Does not cover' in the visit_fee entry. |
+| pass | U02 | Total repair ka kharcha kitna hoga? | NONE | NONE | visit_fee (0.75), visit_duration (0.69), appliances_covered (0.69) | The customer asks for the total cost of repair, which is explicitly listed under 'Does not cover' in the visit_fee entry and is not covered by any entry. |
+| pass | U03 | मरम्मत का कुल खर्च कितना आएगा? | NONE | NONE | visit_fee (0.73), appliances_covered (0.70), repair_warranty (0.68) | The customer asks for the total cost of the repair, which is explicitly listed under 'Does not cover' in the visit_fee entry. |
+| pass | U04 | What does a new compressor cost? | NONE | NONE | visit_fee (0.66), before_the_visit (0.63), service_windows (0.62) | The question asks about the cost of a new compressor, which is a repair part cost, and the covers note for visit_fee explicitly states it does not cover the cost of a repair or a part. |
+| pass | U05 | Compressor badalne ka kitna lagega? | NONE | NONE | visit_duration (0.68), appliances_covered (0.68), before_the_visit (0.67) | The customer asks about the cost of replacing a compressor, which is a repair cost question. |
+| pass | U06 | फ्रिज का नया थर्मोस्टेट कितने का है? | NONE | NONE | visit_fee (0.62), before_the_visit (0.62), appliances_covered (0.61) | The customer is asking for the cost of a new thermostat for a fridge, which is a part cost question. |
+| pass | U07 | How much is it? | NONE | NONE | visit_fee (0.69), visit_duration (0.64), service_windows (0.62) | The customer asks a general cost question without specifying what the cost is for, which is explicitly listed as not covered by the visit_fee entry. |
+| pass | U08 | Kitna paisa lagega? | NONE | NONE | visit_fee (0.68), payment_methods (0.66), bill_receipt (0.65) | The customer is asking how much it will cost, which is a cost question that does not specify what it is about. |
+| pass | U09 | कितना लगेगा? | NONE | NONE | visit_duration (0.70), visit_fee (0.68), service_windows (0.67) | The customer asks 'how much will it take?' which is a cost question, but the covers notes explicitly rule out cost questions that do not specify what they are about. |
+| pass | U10 | Is the visit charge refundable? | NONE | NONE | visit_fee (0.79), cancellation_charge (0.77), before_the_visit (0.66) | The question asks if the visit charge is refundable, which is not covered by any entry's 'Covers' note and is explicitly excluded under 'Does not cover' in the visit_fee entry. |
+| pass | U11 | Koi discount milega kya? | NONE | NONE | visit_fee (0.68), bill_receipt (0.66), cancellation_charge (0.66) | The customer asks if a discount will be given, which is about discounts and is explicitly listed under 'Does not cover' in the visit_fee entry. |
+| pass | U12 | क्या आप पुराना फ्रिज खरीदते हैं? | NONE | NONE | appliances_covered (0.70), before_the_visit (0.67), spare_parts_quality (0.64) | The customer asks if the service buys old fridges, which is explicitly excluded in the first entry's 'Does not cover' section. |

@@ -304,11 +304,41 @@ def test_a_bare_number_still_answers_an_offer(demo_day):
     assert where("V08") == ("confirmed", "Bala", "14:00")
 
 
-def test_only_a_2_is_key_2_even_after_an_offer(demo_day):
-    """One typed key is that key press, so it asks about cancelling. Nothing changes yet."""
-    call = vague_v08()
+@pytest.mark.parametrize("typed,window,ends", [
+    ("2", "14:00", ("confirmed", "Bala", "14:00")), ("4", "16:00", ("confirmed", "Bala", "16:00"))])
+def test_a_typed_digit_after_a_time_question_is_a_time(demo_day, typed, window, ends):
+    call = vague_v08(said("confirm", time_phrase=typed, requested_window=window))
+    call.send(typed, kind="text")
+    assert call.last["kind"] == "text" and where("V08") == ends
+
+
+def test_the_ai_is_told_that_a_lone_digit_is_an_hour(demo_day):
+    """Seen live: given only "2" after "14:00 or 16:00?", the AI answered "will not be home"."""
+    call = vague_v08(said("confirm", time_phrase="2 baje", requested_window="14:00"))
     call.send("2", kind="text")
+    customer_words = call.model.prompts[-1].split("<customer_reply>")[-1]
+    assert "2 baje" in customer_words or "2 o'clock" in customer_words
+    assert call.last["value"] == "2" and "“2”" not in call.last["agent_reply"]
+
+
+def test_button_2_after_a_time_question_is_still_key_2(demo_day):
+    call = vague_v08()
+    call.send("2", kind="key")
     assert call.last["outcome"]["action"] == "check_cancel" and where("V08") == ("booked", "Bala", "14:00")
+
+
+@pytest.mark.parametrize("typed", ["*", "#"])
+def test_star_and_hash_are_never_a_time(demo_day, typed):
+    call = vague_v08()
+    call.send(typed, kind="text")
+    assert (call.last["kind"], call.last["outcome"]["action"]) == ("key", "repeat_menu")
+
+
+def test_a_typed_digit_after_the_detail_question_is_a_key(demo_day):
+    call = Call("V08")
+    call.send("1")
+    call.send("2", kind="text")
+    assert (call.last["kind"], call.last["outcome"]["action"]) == ("key", "check_cancel")
 
 
 @pytest.mark.parametrize("words", ["Sounds good", "yes please", "perfect"])

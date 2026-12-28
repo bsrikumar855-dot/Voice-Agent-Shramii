@@ -121,7 +121,7 @@ def test_no_test_sentence_is_in_a_prompt():
     everything = json.loads(_data("scenarios.json"))["scenarios"] + json.loads(_data("edge_cases_live.json"))["scenarios"]
     for scenario in everything:
         sentences += [t["value"] for t in scenario["turns"] if t["kind"] == "text"]
-    assert [s for s in sentences if s in prompts] == []
+    assert [s for s in sentences if len(s) > 1 and s in prompts] == []  # "2" alone is not a sentence
 
 
 def test_finetune_lines():

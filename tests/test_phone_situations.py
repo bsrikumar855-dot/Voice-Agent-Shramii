@@ -117,3 +117,14 @@ def test_the_faq_and_the_person_get_the_customers_own_words(demo_day, monkeypatc
     call.send("Sirf dekhne ka kitna lete ho?")
     assert faq.asked == ["Sirf dekhne ka kitna lete ho?"]
     assert "“Sirf dekhne ka kitna lete ho?”" in reason(call) and "Sirf dekhne" in tickets("V01")[0]["reason"]
+
+
+@pytest.mark.parametrize("question", [None, "talk to a real person"])
+def test_asking_for_a_person_after_confirming_keeps_the_visit(demo_day, question):
+    call = confirmed_v01(said("needs_person", question=question, language="en"))
+    call.send("I want to talk to a real person")
+    assert where("V01") == ("confirmed", "Asha", "09:00")
+    assert [(t["reason_code"], t["blocks_visit"]) for t in tickets("V01")] == [("needs_person", False)]
+    assert "A person will contact you" in call.last["agent_reply"]
+    assert "I don't have that information" not in call.last["agent_reply"] and not call.last["call_open"]
+    assert "stays confirmed" in reason(call) and "I want to talk to a real person" in reason(call)

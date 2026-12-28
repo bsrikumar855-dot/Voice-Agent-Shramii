@@ -4,6 +4,7 @@ Only wait_for_reply and await_human call interrupt(), and neither writes. Only t
 nodes write, through BookingStore.commit_event.
 """
 
+import re
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -64,13 +65,17 @@ def build_graph(store, model, mongo_db, checkpointer, faq):
     def detail_agent(state: CallState):
         visit = store.visit(state["visit_id"])
         slot = current_slot(state["visit_id"], store.slots(visit["service_date"]))
+        said = state["event"]["value"]
+        asked_time = asks_time(state["pending"], state.get("check"))
+        spoken = said
+        if asked_time and re.fullmatch(r"\d", said.strip()):  # alone, the AI takes "2" for the menu key
+            spoken = f"{said.strip()} o'clock" if state["language"] == "en" else f"{said.strip()} baje"
         reply = extraction.extract(
-            model, state["event"]["value"], heard=state["heard"],
+            model, spoken, heard=state["heard"],
             booked=slot and slot["window_start"], offered=state.get("offered"),
         ).model_dump()
-        said = state["event"]["value"]
         details, time = merge_reply(state["details"], state["time"], reply, said, state.get("offered") or [],
-                                    slot and slot["window_start"], asks_time(state["pending"], state.get("check")))
+                                    slot and slot["window_start"], asked_time)
         language = words.reply_language(said, reply["language"], state["language"])
         update = {"reply": reply, "details": details, "time": time, "language": language}
         if reply["question"]:

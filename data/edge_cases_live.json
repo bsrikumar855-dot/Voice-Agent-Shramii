@@ -299,6 +299,147 @@
      }
     }
    ]
+  },
+  {
+   "name": "L15",
+   "id": "V08",
+   "title": "A typed digit after two times",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 14:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "AC se paani tapak raha hai, bus stand ke paas. Come sometime after lunch, maybe",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 14:00",
+      "tickets": 0,
+      "offered": [
+       "14:00",
+       "16:00"
+      ]
+     }
+    },
+    {
+     "kind": "text",
+     "value": "2",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 14:00",
+      "tickets": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "L16",
+   "id": "V05",
+   "title": "Asks for a person after confirming",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "I want to talk to a real person",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 1,
+      "ticket": {
+       "priority": "normal",
+       "blocks_visit": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "L17",
+   "id": "V05",
+   "title": "One question with an answer, one without",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "How much will the repair cost, and can I pay by UPI?",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 1,
+      "ticket": {
+       "priority": "normal",
+       "blocks_visit": false
+      },
+      "no_price": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "L18",
+   "id": "V01",
+   "title": "Details and a question together",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Fridge thanda nahi ho raha, mandir ke paas, subah 9 baje. Visit ka charge kitna hai?",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Asha 09:00",
+      "tickets": 0,
+      "says": "Rs 299"
+     }
+    }
+   ]
   }
  ]
 }

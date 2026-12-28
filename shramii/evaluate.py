@@ -155,6 +155,8 @@ def _judge(expect: dict, turn: dict | None, seen: dict) -> dict:
             actual[key] = turn["extracted"] is None
         elif key == "no_price":
             actual[key] = not re.search(r"299|\bRs\b|₹|रुपये", turn["agent_reply"])
+        elif key == "says":
+            actual[key] = want if want in turn["agent_reply"] else turn["agent_reply"]
         elif key == "open_reason":
             actual[key] = want if want in (seen["open_reason"] or "") else seen["open_reason"]
         else:  # retries, suppressed

@@ -12,6 +12,26 @@ person. The calls are typed, not spoken, and every customer is made up.
 More pictures: [schedule](docs/screens/2-schedule.png), [human review](docs/screens/3-human-review.png),
 [evaluation](docs/screens/4-evaluation.png).
 
+### What the assignment asked for, and where it is
+
+| Asked for | Where |
+|---|---|
+| Calling agent | `calling_agent` in [graph.py](shramii/graph.py), with its sentences in [replies.py](shramii/replies.py) |
+| Detail agent | `detail_agent` in [graph.py](shramii/graph.py), with its AI instructions in [extraction.py](shramii/extraction.py) |
+| Decision agent | [decision.py](shramii/decision.py) |
+| Integration design | [One page](docs/integration/integration-design.pdf) |
+| LangGraph | [graph.py](shramii/graph.py) |
+| LangChain | [extraction.py](shramii/extraction.py), [llm.py](shramii/llm.py) and [rag.py](shramii/rag.py) |
+| RAG (search before answering) | [rag.py](shramii/rag.py), over the entries in [faq.json](data/faq.json) |
+| LangSmith traces, one good and one failed | Link added before submission |
+| PostgreSQL schema and schedule query | [databases.md](docs/databases.md), sections 1 and 2; the schema is also in [schema.sql](sql/schema.sql) |
+| MongoDB document and query | [databases.md](docs/databases.md), sections 3 and 4 |
+| No double booking | [How it is prevented](#how-double-booking-is-prevented), in [store.py](shramii/store.py) and tested in [test_cases.py](tests/test_cases.py) |
+| Results for the 8 cases | [results.md](docs/results.md) |
+| 10 JSONL samples for fine-tuning | [finetune.jsonl](data/finetune.jsonl). They are examples only; no model was trained |
+| Flow diagram | [Picture](docs/flow/flow-diagram.png) and [PDF](docs/flow/flow-diagram.pdf) |
+| Demo video | Link added before submission |
+
 ## Quick start
 
 You need Windows and Python 3.11 or 3.12. Run everything in PowerShell from the project folder.
@@ -103,7 +123,7 @@ customer might say.
 | 4 | "Come sometime after lunch, maybe" | Offers the real times, 14:00 or 16:00, and waits for a clear one | A guess could send someone at the wrong time |
 | 5 | Asks for 09:00, which is full | Says so, offers 16:00, and moves the visit only after a yes | The old slot stays safe until the new one is certain |
 | 6 | "There is a burning smell" | Gives a safety message, opens an urgent ticket and holds the visit | Fixed rules catch common dangers before the AI is asked; the AI looks for any other |
-| 7 | "How much will the whole repair cost?" | Says it does not know, opens a ticket, and keeps the visit confirmed | Only the Rs 299 visit fee is known; it never invents a price |
+| 7 | "How much will the repair cost?" | Says it does not know, opens a ticket, and keeps the visit confirmed | Only the Rs 299 visit fee is known; it never invents a price |
 | 8 | "Do not call me again" | Saves the opt-out, holds the visit, and refuses the next call before dialling. A visit they had already confirmed stays confirmed | Their choice applies to every later call |
 
 Other everyday situations are handled too: asking for a person, a wrong number, "call me later", a time at
@@ -111,7 +131,19 @@ night, or a visit no longer needed. See [docs/edge_cases.md](docs/edge_cases.md)
 
 Measured results are in [docs/results.md](docs/results.md).
 
+## Price list
+
+| What | Price |
+|---|---|
+| Visit and inspection | Rs 299 |
+| Cancelling before the technician arrives | Free |
+| Repairs and parts | Not listed. The agent says it does not know, and a person follows up |
+
+These are the only prices the agent knows. They are stored in [data/faq.json](data/faq.json).
+
 ## How it works
+
+![How one call works, from the menu to the saved result](docs/flow/flow-diagram.png)
 
 1. **Calling agent** checks the customer may be called, reads the menu and waits.
 2. **Fixed rules** look for danger and "don't call me" before any AI is used.
@@ -122,8 +154,8 @@ Measured results are in [docs/results.md](docs/results.md).
 7. One database transaction saves the result, and the reply is written from what was saved.
 8. LangGraph remembers each call, so it can pause for a person and continue, even after a restart.
 
-See the [flow diagram](docs/flow/flow-diagram.pdf) and the
-[one-page integration design](docs/integration/integration-design.pdf).
+To see how this would plug into a real booking platform, open the one-page
+[integration design](docs/integration/integration-design.png) ([PDF](docs/integration/integration-design.pdf)).
 
 ## Which database holds what
 
@@ -155,8 +187,8 @@ The tests use a scripted AI and their own database area. They need no API key an
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-These use the live AI. Each adds a numbered run and never rewrites an earlier one. Put
-`.\.venv\Scripts\python.exe -m` in front:
+These use the live AI. Each adds a numbered run and never rewrites an earlier one. Run one at a time, or
+Sarvam may refuse some requests. Put `.\.venv\Scripts\python.exe -m` in front:
 
 | Command | Measures | Results |
 |---|---|---|
@@ -164,7 +196,7 @@ These use the live AI. Each adds a numbered run and never rewrites an earlier on
 | `shramii.cli faq-eval` | 24 FAQ questions. `--in-call` asks them the way a caller would; `--holdout` uses 12 more that were never used for tuning | [faq_results.md](docs/faq_results.md) |
 | `shramii.cli extract-eval` | 15 sentences, scored field by field | [extraction_results.md](docs/extraction_results.md) |
 
-`shramii.cli edge-eval <label>` runs the 14 extra situations in [docs/edge_cases.md](docs/edge_cases.md).
+`shramii.cli edge-eval <label>` runs the 18 extra situations in [docs/edge_cases.md](docs/edge_cases.md).
 
 The FAQ questions and the 15 sentences were committed before the search code, in commit `609a52b`, and
 have not been edited since.
@@ -180,8 +212,6 @@ For the other commands, run `.\.venv\Scripts\python.exe -m shramii.cli --help`.
   "I will not be home", so the FAQ was never searched.
 - **Two questions at once.** The FAQ search gives one answer or none, so "What is the fee, and do you take
   UPI?" goes to a person even though both answers are stored.
-- **A bare "2" means key 2.** If the agent offers 14:00 or 16:00 and the customer types only "2", it asks
-  about cancelling. "2 baje" is read as a time.
 - **Other languages.** Only English, Hindi and Hinglish are supported. Tamil gets a yes/no question in
   Hinglish or English, then a person.
 - **Extra questions.** The agent sometimes asks "yes or no?" when a person would have understood.

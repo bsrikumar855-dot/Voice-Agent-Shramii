@@ -345,6 +345,10 @@ def _text(t: _Turn) -> Decision:
     if intent == "not_available" or words.says_away(said):
         t.counts["away"] = 1
 
+    if intent == "needs_person" and t.status == "confirmed":
+        why = f"wants a person to contact them; the visit stays confirmed. They said: {t.words()}"
+        return t.make("needs_person", why, say=["person_will_contact"],
+                      tickets=[ticket("needs_person", f"{t.visit_id} {why}", blocks=False)])
     if intent == "needs_person":
         return t.hold("needs_person", "needs a person.")
     if intent == "call_later":
