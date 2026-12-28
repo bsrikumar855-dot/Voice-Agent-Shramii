@@ -125,7 +125,8 @@ customer might say.
 | Customer | Near the Ganesh temple, yes that time is fine |
 | Agent | Done! Your visit is confirmed for tomorrow, 9 to 11 AM. Anything else? |
 
-It follows the customer into Hindi, Hinglish or Tamil. There is no language key, because 1 must mean "confirm".
+A call from the dashboard starts in English, unless you choose Hindi, Tamil or "As saved" beside **Start call**. It then follows
+the customer into Hindi, Hinglish or Tamil. There is no language key, because 1 must mean "confirm".
 
 ### Speaking instead of typing
 
@@ -257,6 +258,8 @@ For the other commands, run `.\.venv\Scripts\python.exe -m shramii.cli --help`.
 - **Languages.** English, Hindi, Hinglish and Tamil. Tamil is read only in Tamil script, not in English letters.
 - **Extra questions.** The agent sometimes asks "yes or no?" when a person would have understood.
 - **Safety rules are cautious.** Some harmless sentences will be marked urgent.
+- **"Speak in Tamil" is not understood.** The agent follows the language that is spoken, not a request to change it. Choose
+  the language before the call, or just start speaking it.
 - **"What did you say?" sometimes opens a ticket.** The AI can read it as a real question. The visit is not affected.
 - **The AI is not fully repeatable.** The same sentence can be read differently on another day.
 - **The backup FAQ model** has only been tested with stand-ins, because Sarvam's never failed.

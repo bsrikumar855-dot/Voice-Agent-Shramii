@@ -65,7 +65,7 @@ def answer(name: str | None):
 
 def start_call(visit_id: str):
     st.session_state.pop("refused", None)
-    chosen = st.session_state.get("language", "saved")
+    chosen = st.session_state.get("language", next(iter(CALL_IN)))
     call = attempt(runner.start_call, visit_id, None, None, None if chosen == "saved" else chosen)
     if call and call["status"] in CALL_REFUSED:
         st.session_state["refused"] = (visit_id, CALL_REFUSED[call["status"]])

@@ -357,6 +357,8 @@ requirements.txt  .env.example  .gitignore  README.md  SPEC.md
 
 The dashboard has four sections: call simulator with free text, schedule before and after, human review, and evaluation results. Tomorrow's board stays beside the call and the tickets, so each change is seen as it happens. Colour marks only a status, always with its word. The first bubble is the opening that was really said, and the grey hint in the text box follows the open question.
 
+A call from the dashboard starts in English unless another language, or "As saved", is chosen. Scripted runs use the saved language.
+
 With Voice on, a recording becomes text and takes the same path as typed text. At the menu only, a spoken one, two or three is that key. Each reply is spoken once. Hinglish is spoken from its Hindi version, and the menu sentence always in English. A silent recording is never sent, because Sarvam invents words for silence. A language we do not speak counts as not heard. After a cancel or release question, a spoken yes alone uses no turn: the agent asks for the word "cancel", because Sarvam can write a puzzled "Huh?" as "हाँ". Typed text and key 2 are not affected: key 2 followed by silence still cancels, because the customer pressed the key. Scripted runs never use voice.
 
 The dashboard and tests call the same `runner` functions. No business logic in `app.py`.

@@ -281,6 +281,15 @@ def test_the_customer_s_language_can_be_chosen(app, sarvam, chosen, greeting):
     assert stand_in.said[0][1] == {"hi": "hi-IN", "ta": "ta-IN"}.get(chosen, "en-IN")
 
 
+def test_a_call_starts_in_english_unless_another_language_is_chosen(app):
+    """The user's own call: V01 is saved as Hindi, and the greeting came in Hinglish."""
+    page = app()
+    assert page.selectbox(key="language").value == "en"
+    assert spoken(call(page, "V01"))[0].startswith("Hello! This is the automated assistant")
+    page.selectbox(key="language").select("saved").run()
+    assert spoken(call(page, "V08"))[0].startswith("Namaste!")  # "As saved" still follows the customer's record
+
+
 def test_a_danger_said_aloud_reaches_the_safety_rules(app, sarvam):
     sarvam("கருகுற வாசனை வருது.")
     page = record(call(with_voice(app()), "V06"))

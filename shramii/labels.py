@@ -10,7 +10,7 @@ WANTS = {"confirm": "Confirm or say yes", "cancel": "Cancel", "reschedule": "Cha
 UNDERSTOOD = {"appliance": "Appliance", "problem": "Problem", "landmark": "Nearby place", "time_phrase": "Time, in their words",
               "requested_window": "Visit time", "other_day": "Another day", "question": "Question"}
 LANGUAGES = {"en": "English", "hi": "Hindi", "hinglish": "Hinglish", "ta": "Tamil"}
-CALL_IN = {"saved": "As saved", "en": "English", "hi": "Hindi", "ta": "Tamil"}
+CALL_IN = {"en": "English", "hi": "Hindi", "ta": "Tamil", "saved": "As saved"}  # the first one is where a call starts
 KEYS = {"1": "1 Confirm", "2": "2 Cancel", "3": "3 Reschedule", "7": "7 Wrong key"}
 # The grey hint in the text box, by the question that is open
 HINTS = {"menu": "Press 1, 2 or 3, or type what the customer says", "details": "Example: Fridge is not cooling",
