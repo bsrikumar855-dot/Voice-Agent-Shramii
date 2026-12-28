@@ -440,6 +440,63 @@
      }
     }
    ]
+  },
+  {
+   "name": "L19",
+   "id": "V04",
+   "title": "Did not hear the cancel question, then yes",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "Fridge pehle hi theek ho gaya, aane ki zaroorat nahi",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Haan? kya bola?",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Haan",
+     "expect": {
+      "status": "cancelled"
+     }
+    }
+   ]
+  },
+  {
+   "name": "L20",
+   "id": "V07",
+   "title": "Asks to wait at the release question",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "Kal mat aana, parso aana",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Haan ek minute",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     }
+    }
+   ]
   }
  ]
 }

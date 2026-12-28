@@ -299,10 +299,12 @@ def _answer_check(t: _Turn) -> Decision:
         if words.refuses_cancel(said) or words.is_plain_no(said) or (
                 change == "release" and words.declines_release(said)):
             return t.kept() if change == "cancel" else t.keep_tomorrow()
-        if words.asks_to_cancel(said) or words.is_clear_yes(said):
+        if words.asks_to_cancel(said) or words.is_only_yes(said):
             return t.release() if change == "release" else t.cancel("the customer said yes when asked")
-    elif words.is_clear_yes(said):
+    elif words.is_only_yes(said):
         return t.with_window(t.check["window"] if change == "time" else t.current)
+    if words.is_clear_yes(said) and t.first_time("check_unclear"):  # "haan? kya bola?": say it once more
+        return t.ask_again()
     return t.hold("unclear_check", "did not give a clear yes to a direct question.")
 
 
@@ -315,7 +317,7 @@ def _cancel_check(t: _Turn, new_time: bool) -> Decision | None:
     if objects and not wants_time:
         return t.kept()
     if not objects and not words.has_no(said) and not t.wanted and (
-            words.is_clear_yes(said) or words.asks_to_cancel(said)):
+            words.is_only_yes(said) or words.asks_to_cancel(said)):
         return t.cancel("pressed 2 and said yes")
     if wants_time:
         t.key, t.pending = "3", "details"
@@ -329,7 +331,7 @@ def _release(t: _Turn) -> Decision:
     said, intent = t.value, t.reply.get("intent")
     if words.declines_release(said):
         return t.ask_check("release") if intent == "cancel" else t.keep_tomorrow()
-    if (words.is_clear_yes(said) or words.asks_to_cancel(said)) and not words.has_no(said):
+    if (words.is_only_yes(said) or words.asks_to_cancel(said)) and not words.has_no(said):
         return t.ask_check("release") if intent == "confirm" else t.release()
     if t.first_time("release_unclear"):
         return t.ask_again()

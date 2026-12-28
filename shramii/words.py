@@ -144,6 +144,14 @@ _WONT_WORK = re.compile(r"nahi (chalega|chalegi|ho (payega|paayega|sakta|sakega)
                         r"(work|do|suit)|not (possible|convenient|suitable)|mushkil|difficult|नहीं (चलेगा|चलेगी|हो पाएगा|हो सकता)|मुश्किल")
 _YES = re.compile(r"\b(haan|haa|ha|han|haanji|yes|yeah|yep|yup|ok|okay|sure|ji|bilkul|theek|thik|sahi|correct|"
                   r"fine|works|done|perfect|great|chalega|chalegi|ho jayega|go ahead|(kar|chhod|rakh|bhej) (do|dijiye|dijiyega|den))\b|हाँ|हां|जी|ठीक|सही|चलेगा|कर (दो|दीजिए)|छोड़? दो|छोड दो")
+# The only words allowed in a plain yes, besides "cancel it". "Haan? Kya bola?" and "hello ji" are not a yes.
+_YES_WORDS = set(normalise("""
+    haan haa ha han haanji yes yeah yep yup ok okay sure ji bilkul theek thik sahi correct fine done perfect great
+    chalega chalegi hai he woh wo yeh ye hi kar karo kardo do de dijiye dijiyega chhod chhodo chod please it that
+    this is i am absolutely of course release rakh rakho rakhiye lo confirm chahiye bhai sir madam thanks thank you
+    dhanyavaad kal ka ko slot visit
+    हाँ हां जी ठीक सही है चलेगा कर दो दीजिए छोड़ छोड वह वो यह रख रखो रखिए बिल्कुल धन्यवाद कल का को
+""").split())
 _ANY_NO = re.compile(r"\b(nahi|nahin|mat|no|not|don'?t|never)\b|नहीं|मत")
 _CANCEL = r"(cancel\w*|कैंसल|कैन्सल|कैंसिल|रद्द)"
 _CANCEL_NO = re.compile(rf"{_CANCEL}\s+(\S+\s+){{0,4}}(mat|na|nahi|nahin|not|मत|न|ना|नहीं)(\s|$)"
@@ -174,6 +182,12 @@ def has_no(text: str) -> bool:
 
 def is_clear_yes(text: str) -> bool:
     return not is_plain_no(text) and any(_YES.search(c) and not _ANY_NO.search(c) for c in _clauses(text))
+
+
+def is_only_yes(text: str) -> bool:
+    """A yes and nothing else. A yes word inside another sentence must not cancel a visit."""
+    said = normalise(text)
+    return "?" not in said and is_clear_yes(text) and set(re.findall(r"[\w'\u0900-\u097f]+", said)) <= _YES_WORDS
 
 
 def names_cancel(text: str) -> bool:
