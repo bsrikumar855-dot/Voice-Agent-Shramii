@@ -8,9 +8,9 @@ import uuid
 
 import streamlit as st
 
-from shramii import config, day, replies, runner, seed, views
+from shramii import config, day, runner, seed, views
 from shramii import page_parts as parts
-from shramii.labels import ACTIONS, CALL_REFUSED, KEYS, SLIP, STATUS
+from shramii.labels import ACTIONS, CALL_REFUSED, HINTS, KEYS, SLIP, STATUS
 
 SECTIONS = {"Call simulator": ":material/call:", "Schedule": ":material/calendar_month:", "Human review": ":material/person:",
             "Evaluation": ":material/fact_check:"}
@@ -102,8 +102,11 @@ def resolve(ticket: dict, action: str, event_id: str):
 
 # Drawing helpers
 
-def draw_conversation(turns: list[dict]):
-    st.chat_message("assistant", avatar=AGENT).write(replies.MENU)
+def draw_conversation(turns: list[dict], opening: str | None = None):
+    """The opening is what was really said: it is saved with the first turn, and before that the call has it."""
+    opening = turns[0]["agent"] if turns else opening
+    if opening:
+        st.chat_message("assistant", avatar=AGENT).write(opening)
     for turn in turns:
         if turn["kind"] == "human_resolution":
             continue
@@ -136,7 +139,7 @@ def draw_last_turn(turn: dict):
         st.json({"ai_reply": turn["extracted"], "outcome": outcome})
 
 
-def draw_controls(call: dict):
+def draw_controls(call: dict, question: str):
     """The customer's side of the call: keys, silence, or free text."""
     event_id = call["next_event_id"]
     common = (call["thread_id"], event_id)
@@ -147,7 +150,7 @@ def draw_controls(call: dict):
                   key=f"silence {event_id}")
     with st.form(f"form {event_id}", border=False):
         with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
-            st.text_input("What the customer says", key=f"text {event_id}", placeholder="English, Hindi or Hinglish")
+            st.text_input("What the customer says", key=f"text {event_id}", placeholder=HINTS[question])
             st.form_submit_button("Send", type="primary", on_click=send, args=(*common, "text"))
     st.html('<p class="thinking" role="status">The agent is answering</p>')  # shown by the stylesheet while a turn runs
 
@@ -171,9 +174,9 @@ def call_simulator(today: dict):
         if call:
             st.header(f"Call with {call['visit_id']}, attempt {call['attempt']}", anchor=False)
             with st.container(key="transcript", height=380, autoscroll=True):
-                draw_conversation(turns)
+                draw_conversation(turns, call["agent_says"])
             if call["status"] == "waiting":
-                draw_controls(call)
+                draw_controls(call, turns[-1]["outcome"]["pending"] if turns else "menu")
             else:
                 st.info("The call has ended. Pick a visit to call next.")
         else:

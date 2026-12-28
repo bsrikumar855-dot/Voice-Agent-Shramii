@@ -84,7 +84,8 @@ def conversation(thread_id: str) -> list[dict]:
     """The call so far, from PostgreSQL, so it still shows when MongoDB is down."""
     with store.connect() as conn:
         return conn.execute(
-            """SELECT r.event_id, r.kind, r.value, r.outcome, o.document->'turn'->'extracted' AS extracted
+            """SELECT r.event_id, r.kind, r.value, r.outcome, o.document->'turn'->'extracted' AS extracted,
+                      o.document->'turn'->>'agent' AS agent
                FROM call_responses r LEFT JOIN outbox o ON o.doc_id = 'calls:' || r.event_id
                WHERE starts_with(r.event_id, %s) AND r.processed_at IS NOT NULL AND r.kind <> 'finalize'
                ORDER BY r.received_at, r.event_id""", (thread_id + ":",)).fetchall()

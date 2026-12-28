@@ -3,45 +3,77 @@
 # The brief's wording, kept exactly. It is read in English to everyone.
 MENU = "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule."
 
+# How a visit time is said aloud. Staff screens and logs keep 14:00.
+SPOKEN = {
+    "en": {"09:00": "9 to 11 AM", "11:00": "11 AM to 1 PM", "14:00": "2 to 4 PM", "16:00": "4 to 6 PM"},
+    "hinglish": {"09:00": "subah 9 se 11 baje", "11:00": "11 se 1 baje", "14:00": "dopahar 2 se 4 baje",
+                 "16:00": "shaam 4 se 6 baje"},
+    "hi": {"09:00": "सुबह 9 से 11 बजे", "11:00": "11 से 1 बजे", "14:00": "दोपहर 2 से 4 बजे", "16:00": "शाम 4 से 6 बजे"},
+}
+OR = {"en": " or ", "hinglish": " ya ", "hi": " या "}
+
 TEXT = {
+    "greeting": {
+        "en": "Hello! This is the automated assistant from Shramii call desk, about your repair visit tomorrow, {time}. You can talk to me in English or Hindi.",
+        "hinglish": "Namaste! Main Shramii call desk ka automated assistant bol raha hoon. Kal {time} aapki repair visit hai. Aap Hindi ya English mein baat kar sakte hain.",
+        "hi": "नमस्ते! मैं श्रमी कॉल डेस्क का ऑटोमेटेड असिस्टेंट बोल रहा हूँ। कल {time} आपकी रिपेयर विज़िट है। आप हिंदी या इंग्लिश में बात कर सकते हैं।"},
     "ask_details": {
-        "en": "Thank you. What is the problem, what is nearby, and what time suits you?",
-        "hinglish": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
-        "hi": "धन्यवाद। क्या दिक्कत है, पास में क्या है, और कौन सा समय ठीक रहेगा?"},
-    "ask_missing": {
-        "en": "Please tell me which appliance it is, what is wrong, and a place nearby.",
-        "hinglish": "Kripya batayein kaunsa appliance hai, kya kharabi hai, aur paas ki koi jagah.",
-        "hi": "कृपया बताइए कौन सा उपकरण है, क्या खराबी है, और पास की कोई जगह।"},
+        "en": "Great, thank you. Which appliance is giving you trouble, and what is wrong with it?",
+        "hinglish": "Bahut badhiya, dhanyavaad. Kaunsi machine mein dikkat hai, aur kya ho raha hai?",
+        "hi": "बहुत बढ़िया, धन्यवाद। कौन सी मशीन में दिक्कत है, और क्या हो रहा है?"},
+    "ask_details_move": {
+        "en": "Sure, we can change the time. First, which appliance is giving you trouble, and what is wrong with it?",
+        "hinglish": "Zaroor, time badal sakte hain. Pehle batayein, kaunsi machine mein dikkat hai, aur kya ho raha hai?",
+        "hi": "ज़रूर, समय बदल सकते हैं। पहले बताइए, कौन सी मशीन में दिक्कत है, और क्या हो रहा है?"},
+    "ask_appliance": {
+        "en": "Okay. Which appliance is it?",
+        "hinglish": "Achha. Kaunsi machine hai?",
+        "hi": "अच्छा। कौन सी मशीन है?"},
+    "ask_problem": {
+        "en": "Okay. And what is wrong with it?",
+        "hinglish": "Achha. Usmein kya dikkat hai?",
+        "hi": "अच्छा। उसमें क्या दिक्कत है?"},
+    "ask_landmark": {
+        "en": "Got it. Is there a landmark near your home, so the technician can find it easily?",
+        "hinglish": "Samajh gaya. Ghar ke paas koi landmark hai, jisse technician ko dhoondhne mein aasani ho?",
+        "hi": "समझ गया। घर के पास कोई लैंडमार्क है, जिससे टेक्नीशियन को ढूँढने में आसानी हो?"},
+    "ask_landmark_and_time": {
+        "en": "Got it. Is there a landmark near your home? And is tomorrow, {current}, still okay for you?",
+        "hinglish": "Samajh gaya. Ghar ke paas koi landmark hai? Aur kal {current} ka time theek rahega?",
+        "hi": "समझ गया। घर के पास कोई लैंडमार्क है? और कल {current} का समय ठीक रहेगा?"},
     "confirmed": {
-        "en": "Your visit is confirmed for {time} tomorrow.",
-        "hinglish": "Aapki visit kal {time} baje ke liye confirm ho gayi hai.",
-        "hi": "आपकी विज़िट कल {time} बजे के लिए पक्की हो गई है।"},
+        "en": "Done! Your visit is confirmed for tomorrow, {time}.",
+        "hinglish": "Ho gaya! Aapki visit kal {time} ke liye confirm hai.",
+        "hi": "हो गया! आपकी विज़िट कल {time} के लिए पक्की है।"},
     "already_confirmed": {
         "en": "Your visit is already confirmed for {time} tomorrow.",
-        "hinglish": "Aapki visit kal {time} baje ke liye pehle se confirm hai.",
-        "hi": "आपकी विज़िट कल {time} बजे के लिए पहले से पक्की है।"},
+        "hinglish": "Aapki visit kal {time} ke liye pehle se confirm hai.",
+        "hi": "आपकी विज़िट कल {time} के लिए पहले से पक्की है।"},
     "moved": {
-        "en": "Your visit is moved to {time} tomorrow and confirmed.",
-        "hinglish": "Aapki visit kal {time} baje kar di gayi hai aur confirm hai.",
-        "hi": "आपकी विज़िट कल {time} बजे कर दी गई है और पक्की है।"},
+        "en": "Done! Your visit is moved to tomorrow, {time}, and confirmed.",
+        "hinglish": "Ho gaya! Aapki visit ab kal {time} hai, aur confirm hai.",
+        "hi": "हो गया! आपकी विज़िट अब कल {time} है, और पक्की है।"},
     "anything_else": {"en": "Anything else?", "hinglish": "Aur kuch?", "hi": "और कुछ?"},
-    "goodbye": {"en": "Thank you. Goodbye.", "hinglish": "Dhanyavaad. Namaste.", "hi": "धन्यवाद। नमस्ते।"},
+    "goodbye": {
+        "en": "Thank you. Have a good day!",
+        "hinglish": "Dhanyavaad. Aapka din shubh ho!",
+        "hi": "धन्यवाद। आपका दिन शुभ हो!"},
     "cancel_check": {
         "en": "I'll cancel your {time} visit. Say no now if that's a mistake.",
-        "hinglish": "Main aapki {time} baje ki visit cancel kar raha hoon. Agar galti hai to abhi 'nahi' boliye.",
-        "hi": "मैं आपकी {time} बजे की विज़िट रद्द कर रहा हूँ। अगर गलती है तो अभी 'नहीं' बोलिए।"},
+        "hinglish": "Main aapki {time} ki visit cancel kar raha hoon. Agar galti hai to abhi 'nahi' boliye.",
+        "hi": "मैं आपकी {time} की विज़िट रद्द कर रहा हूँ। अगर गलती है तो अभी 'नहीं' बोलिए।"},
     "kept": {
         "en": "Okay, I have not cancelled it.",
         "hinglish": "Theek hai, maine cancel nahi kiya.",
         "hi": "ठीक है, मैंने रद्द नहीं किया।"},
     "cancelled": {
         "en": "Your {time} visit is cancelled.",
-        "hinglish": "Aapki {time} baje ki visit cancel ho gayi hai.",
-        "hi": "आपकी {time} बजे की विज़िट रद्द हो गई है।"},
+        "hinglish": "Aapki {time} ki visit cancel ho gayi hai.",
+        "hi": "आपकी {time} की विज़िट रद्द हो गई है।"},
     "released": {
         "en": "I have released tomorrow's {time} slot.",
-        "hinglish": "Maine kal ka {time} baje ka slot chhod diya hai.",
-        "hi": "मैंने कल का {time} बजे का स्लॉट छोड़ दिया है।"},
+        "hinglish": "Maine kal ka {time} ka slot chhod diya hai.",
+        "hi": "मैंने कल का {time} का स्लॉट छोड़ दिया है।"},
     "arrange_day": {
         "en": "A person will contact you to arrange the new day.",
         "hinglish": "Naya din tay karne ke liye hamari team aapse sampark karegi.",
@@ -51,53 +83,53 @@ TEXT = {
         "hinglish": "Aap cancel karna chahenge ya time badalna?",
         "hi": "आप रद्द करना चाहेंगे या समय बदलना?"},
     "offer_keep_or_move": {
-        "en": "I can keep {current} or move you to {others}. Which one?",
-        "hinglish": "Main {current} rakh sakta hoon ya {others} kar sakta hoon. Kaunsa?",
-        "hi": "मैं {current} रख सकता हूँ या {others} कर सकता हूँ। कौन सा?"},
+        "en": "Right now your visit is {current}. Shall I keep that, or move it to {others}?",
+        "hinglish": "Abhi aapki visit {current} hai. Yahi rakhoon, ya {others} kar doon?",
+        "hi": "अभी आपकी विज़िट {current} है। यही रखूँ, या {others} कर दूँ?"},
     "offer_keep_only": {
         "en": "There is no other opening. Shall I keep {current}?",
         "hinglish": "Koi aur slot khali nahi hai. {current} hi rakhein?",
         "hi": "कोई दूसरा समय खाली नहीं है। {current} ही रखें?"},
     "offer_time": {
-        "en": "Which time works: {offered}?",
-        "hinglish": "Kaunsa time theek rahega: {offered}?",
-        "hi": "कौन सा समय ठीक रहेगा: {offered}?"},
+        "en": "Which time would you like: {offered}?",
+        "hinglish": "Aapko kaunsa time theek rahega: {offered}?",
+        "hi": "आपको कौन सा समय ठीक रहेगा: {offered}?"},
     "window_full": {
-        "en": "{asked} is full. I can offer {offered}. Does that work?",
-        "hinglish": "{asked} baje full hai. {offered} baje ho sakta hai. Chalega?",
-        "hi": "{asked} बजे जगह नहीं है। {offered} बजे हो सकता है। चलेगा?"},
+        "en": "Sorry, {asked} is already full. I can do {offered} instead. Does that work?",
+        "hinglish": "Maaf kijiye, {asked} bhar chuka hai. Uski jagah {offered} ho sakta hai. Chalega?",
+        "hi": "माफ़ कीजिए, {asked} भर चुका है। उसकी जगह {offered} हो सकता है। चलेगा?"},
     "window_full_none": {
         "en": "{asked} is full and there is no other opening. Shall I keep {current}?",
-        "hinglish": "{asked} baje full hai aur koi aur slot nahi hai. {current} hi rakhein?",
-        "hi": "{asked} बजे जगह नहीं है और कोई दूसरा समय खाली नहीं है। {current} ही रखें?"},
+        "hinglish": "{asked} full hai aur koi aur slot nahi hai. {current} hi rakhein?",
+        "hi": "{asked} जगह नहीं है और कोई दूसरा समय खाली नहीं है। {current} ही रखें?"},
     "slot_taken": {
         "en": "That time was just taken. I can offer {offered}.",
-        "hinglish": "Woh time abhi bhar gaya. {offered} baje ho sakta hai.",
-        "hi": "वह समय अभी भर गया। {offered} बजे हो सकता है।"},
+        "hinglish": "Woh time abhi bhar gaya. {offered} ho sakta hai.",
+        "hi": "वह समय अभी भर गया। {offered} हो सकता है।"},
     "ask_release": {
         "en": "I cannot book another day on this call. Should I release tomorrow's {time} slot?",
-        "hinglish": "Is call par doosra din book nahi ho sakta. Kya kal ka {time} baje ka slot chhod doon?",
-        "hi": "इस कॉल पर दूसरा दिन बुक नहीं हो सकता। क्या कल का {time} बजे का स्लॉट छोड़ दूँ?"},
+        "hinglish": "Is call par doosra din book nahi ho sakta. Kya kal ka {time} ka slot chhod doon?",
+        "hi": "इस कॉल पर दूसरा दिन बुक नहीं हो सकता। क्या कल का {time} का स्लॉट छोड़ दूँ?"},
     "check_time": {
         "en": "Just to check: do you want {check}? Please say yes or no.",
-        "hinglish": "Bas confirm kar loon: kya aapko {check} baje chahiye? Haan ya nahi boliye.",
-        "hi": "बस पक्का कर लूँ: क्या आपको {check} बजे चाहिए? हाँ या नहीं बोलिए।"},
+        "hinglish": "Bas confirm kar loon: kya aapko {check} chahiye? Haan ya nahi boliye.",
+        "hi": "बस पक्का कर लूँ: क्या आपको {check} चाहिए? हाँ या नहीं बोलिए।"},
     "check_keep": {
         "en": "Should I keep your {current} visit? Please say yes or no.",
-        "hinglish": "Kya aapki {current} baje ki visit rakhoon? Haan ya nahi boliye.",
-        "hi": "क्या आपकी {current} बजे की विज़िट रखूँ? हाँ या नहीं बोलिए।"},
+        "hinglish": "Kya aapki {current} ki visit rakhoon? Haan ya nahi boliye.",
+        "hi": "क्या आपकी {current} की विज़िट रखूँ? हाँ या नहीं बोलिए।"},
     "check_cancel": {
         "en": "Do you want to cancel your {time} visit? Please say yes or no.",
-        "hinglish": "Kya aap apni {time} baje ki visit cancel karna chahte hain? Haan ya nahi boliye.",
-        "hi": "क्या आप अपनी {time} बजे की विज़िट रद्द करना चाहते हैं? हाँ या नहीं बोलिए।"},
+        "hinglish": "Kya aap apni {time} ki visit cancel karna chahte hain? Haan ya nahi boliye.",
+        "hi": "क्या आप अपनी {time} की विज़िट रद्द करना चाहते हैं? हाँ या नहीं बोलिए।"},
     "keep_tomorrow": {
         "en": "Okay, we will keep tomorrow.",
         "hinglish": "Theek hai, kal ka hi rakhte hain.",
         "hi": "ठीक है, कल का ही रखते हैं।"},
     "person_will_contact": {
         "en": "A person will contact you. Your visit stays confirmed for {time} tomorrow.",
-        "hinglish": "Hamari team ka koi vyakti aapse sampark karega. Aapki kal {time} baje ki visit confirm rahegi.",
-        "hi": "हमारी टीम का कोई व्यक्ति आपसे संपर्क करेगा। आपकी कल {time} बजे की विज़िट पक्की रहेगी।"},
+        "hinglish": "Hamari team ka koi vyakti aapse sampark karega. Aapki kal {time} ki visit confirm rahegi.",
+        "hi": "हमारी टीम का कोई व्यक्ति आपसे संपर्क करेगा। आपकी कल {time} की विज़िट पक्की रहेगी।"},
     "call_later": {
         "en": "No problem. We will call you once more later.",
         "hinglish": "Koi baat nahi. Hum aapko baad mein ek baar aur call karenge.",
@@ -107,9 +139,9 @@ TEXT = {
     "wrong_key": {"en": "Sorry, that is not an option.", "hinglish": "Maaf kijiye, yeh option nahi hai.",
                   "hi": "माफ़ कीजिए, यह विकल्प नहीं है।"},
     "hold": {
-        "en": "I have put this visit on hold. A person will check it.",
-        "hinglish": "Maine yeh visit hold par rakhi hai. Hamari team isko check karegi.",
-        "hi": "मैंने यह विज़िट होल्ड पर रखी है। हमारी टीम इसे देखेगी।"},
+        "en": "Our team will check this and contact you. The technician will not come until then.",
+        "hinglish": "Hamari team isko check karke aapse sampark karegi. Tab tak technician nahi aayega.",
+        "hi": "हमारी टीम इसे देखकर आपसे संपर्क करेगी। तब तक टेक्नीशियन नहीं आएगा।"},
     "unreadable": {
         "en": "Sorry, I could not understand that. A person will check your visit.",
         "hinglish": "Maaf kijiye, main samajh nahi paaya. Hamari team aapki visit check karegi.",
@@ -119,9 +151,9 @@ TEXT = {
         "hinglish": "Yeh jaankari mere paas nahi hai. Hamari team aapko batayegi.",
         "hi": "यह जानकारी मेरे पास नहीं है। हमारी टीम आपको बताएगी।"},
     "urgent": {
-        "en": "Please keep away from it. A person will review this as urgent.",
-        "hinglish": "Kripya usse door rahiye. Hamari team ka koi vyakti ise dekhega.",
-        "hi": "कृपया उससे दूर रहिए। हमारी टीम का कोई व्यक्ति इसे देखेगा।"},
+        "en": "Please stay away from the appliance. Our team will look at this urgently.",
+        "hinglish": "Kripya us machine se door rahiye. Hamari team ise turant dekhegi.",
+        "hi": "कृपया उस मशीन से दूर रहिए। हमारी टीम इसे तुरंत देखेगी।"},
     "urgent_gas": {
         "en": "Please leave the area now. From a safe place, call the LPG emergency number 1906. "
               "A person will review this.",
@@ -144,17 +176,31 @@ PROMISES_CONTACT = {"question_unknown", "hold", "unreadable", "arrange_day", "ca
 BOTH = "english then hinglish"
 
 
+def spoken(windows: list, language: str) -> str:
+    """["14:00", "16:00"] as a customer would say it: "2 to 4 PM or 4 to 6 PM"."""
+    names = SPOKEN.get(language, SPOKEN["en"])
+    return OR.get(language, OR["en"]).join(names[w] for w in windows if w)
+
+
+def opening(window: str | None, language: str) -> str:
+    """Who is calling and when the visit is, then the brief's own sentence."""
+    if not window:
+        return MENU
+    return f"{TEXT['greeting'].get(language, TEXT['greeting']['en']).format(time=spoken([window], language))} {MENU}"
+
+
 def say(outcome: dict, language: str) -> str:
     """Turn the committed outcome into one combined reply."""
     if language == BOTH:
         return f"{say(outcome, 'en')} {say(outcome, 'hinglish')}"
+    now = outcome.get("window_now") or outcome.get("window_before")
+    offered = outcome.get("offered") or []
     values = {
-        "time": outcome.get("window_now") or outcome.get("window_before"),
-        "current": outcome.get("window_now") or outcome.get("window_before"),
-        "asked": outcome.get("window_asked"),
-        "check": (outcome.get("check") or {}).get("window"),
-        "offered": ", ".join(outcome.get("offered") or []),
-        "others": ", ".join(w for w in outcome.get("offered") or [] if w != outcome.get("window_now")),
+        "time": spoken([now], language), "current": spoken([now], language),
+        "asked": spoken([outcome.get("window_asked")], language),
+        "check": spoken([(outcome.get("check") or {}).get("window")], language),
+        "offered": spoken(offered, language),
+        "others": spoken([w for w in offered if w != outcome.get("window_now")], language),
     }
     parts = []
     for name in outcome.get("say") or []:
@@ -164,7 +210,7 @@ def say(outcome: dict, language: str) -> str:
             parts.append(outcome.get("faq_answer") or "")
         elif not (outcome.get("opted_out") and name in PROMISES_CONTACT):
             parts.append(TEXT[name].get(language, TEXT[name]["en"]).format(**values))
-    return " ".join(part for part in parts if part)
+    return " ".join(part[0].upper() + part[1:] for part in parts if part)  # "Subah 9 se 11 baje full hai."
 
 
 def records(outcome: dict, context: dict) -> list[tuple[str, dict]]:

@@ -25,7 +25,7 @@ Python 3.11 or 3.12 on Windows, LangGraph, LangChain, Pydantic, Sarvam, PostgreS
 
 ## 3. Flow
 
-Calling agent prompt: “Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.” Acknowledge each key and save every distinct input, including invalid keys and unanswered calls.
+Calling agent prompt: first a greeting that says it is the automated assistant from Shramii call desk, the visit time, and that the customer may speak English or Hindi; then exactly “Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.” Acknowledge each key and save every distinct input, including invalid keys and unanswered calls.
 
 ```mermaid
 flowchart TD
@@ -73,15 +73,17 @@ Example: "I won't be home tomorrow. Can you come Friday? How much will it cost?"
 | 11 | Question answered from the FAQ | Read the entry, return to the pending question |
 | 12 | Question not in the FAQ | Say so, open a ticket that does **not** block the visit, continue the call |
 | 13 | Confirmed, details complete | Commit the confirmation |
-| 14 | Missing or unclear details | Ask once. If problem, location or agreed time is still unclear, hold and escalate. An optional landmark can be missing when a verified address is already on file. |
+| 14 | Missing or unclear details | Ask for one thing at a time: the appliance and problem, then a landmark, then the time after key 3. After key 1 the landmark question also asks whether the booked time is still okay. Ask for each once. If the appliance, problem or agreed time is still unclear, hold and escalate. The landmark is optional: a verified address is already on file. |
 | 15 | Unrecognised intent | Ask once, then hold and escalate if the customer remains unclear. |
 | 16 | Asks for a person, wrong number or a complaint (`needs_person`) | Hold and open one ticket at once. After a confirmation: keep the visit confirmed, open one ticket that does not block it, say that a person will contact them and end the call |
 | 17 | Cannot talk now (`call_later`) | First call: queue the one retry, as for no answer. Second: hold, ticket. After a confirmation: change nothing |
 
-- Treat key 2 as the explicit menu cancellation. Before committing, say "I'll cancel your <time> visit. Say no now if that's a mistake." Silence, a clear yes or "cancel" cancels. An objection stops it, including "galti se dab gaya" and "wrong button". Ask any unclear reply once more, then hold. Silence is recorded as `no_answer` but does not count as an unanswered call under rule 3. "Cancel it" in free text cancels at once only as the answer to our own cancel question. Otherwise ask the yes/no question first. Use the actual slot in the acknowledgement after commit. Silence never constitutes a new instruction. Key 1 and key 3 both lead to the detail questions, unless the details are already on file, as for a promoted visit: then key 1 confirms at once. Choose the reply language by script: Devanagari text gets Hindi, and Latin script is never answered in Devanagari.
-- For a burning smell, stop the repair script and flag an urgent human review. Avoid diagnosis or instructions to touch the appliance. For a suspected gas leak, never ask the caller to operate a switch or plug. Use a separate prompt directing the caller away from the hazard and to emergency help from a safe location. See [IndianOil guidance](https://www.iocl.com/General%20Guidelines%20During%20Emergency). Never promise a callback to a customer who opted out. When a rule answers before the AI and the text is in Latin script, say the message in English and then Hinglish. Every hazard message says that a person will review it.
+- Treat key 2 as the explicit menu cancellation. Before committing, say "I'll cancel your <time> visit. Say no now if that's a mistake." Silence, a clear yes or "cancel" cancels. An objection stops it, including "galti se dab gaya" and "wrong button". Ask any unclear reply once more, then hold. Silence is recorded as `no_answer` but does not count as an unanswered call under rule 3. "Cancel it" in free text cancels at once only as the answer to our own cancel question. Otherwise ask the yes/no question first. Use the actual slot in the acknowledgement after commit. Silence never constitutes a new instruction. Key 1 and key 3 both lead to the question about the appliance and its problem, unless the details are already on file, as for a promoted visit: then key 1 confirms at once. Choose the reply language by script: Devanagari text gets Hindi, and Latin script is never answered in Devanagari.
+- For a burning smell, stop the repair script and flag an urgent human review. Avoid diagnosis or instructions to touch the appliance. For a suspected gas leak, never ask the caller to operate a switch or plug. Use a separate prompt directing the caller away from the hazard and to emergency help from a safe location. See [IndianOil guidance](https://www.iocl.com/General%20Guidelines%20During%20Emergency). Never promise a callback to a customer who opted out. When a rule answers before the AI and the text is in Latin script, say the message in English and then Hinglish. Every hazard message says that our team will look at it.
 - **Code checks the customer's own words before any move, cancel or release.** It reads the hour, refusals and "don't cancel" itself. When the words and the model disagree, nothing changes: ask one yes/no question, then hold if still unclear. A confirmation in free text needs a clear yes, a matching time or new details. After a cancel, release or yes/no question, a yes counts only when the reply is nothing but a yes: no question mark, and only yes and polite words. A yes word inside another sentence, such as "haan? kya bola?", repeats the question once, then holds. "Cancel" follows the same rule: only a reply that is nothing but the request cancels at once. "Cancel kya hota hai" is asked again. Asking to keep the visit, such as "haan visit rakho", is an objection to cancelling or releasing it. "Ok confirm" and "haan chahiye" are a yes to a time, but never to cancelling or releasing.
 - Text that is only one key (0 to 9, `*` or `#`) is that key press. The exception is a digit typed right after the agent offered or asked about a time: that is a time. Keypad buttons are always keys. Control characters are removed.
+- Say times to the customer as people do: "2 to 4 PM", "dopahar 2 se 4 baje". Staff screens, logs and the database keep 14:00.
+- After the landmark question, "kya bola?", "hello?" and "nahi" do not confirm. A plain yes, or a landmark with no other time, does.
 - Read am, pm, subah, dopahar, shaam and raat with the hour. A time outside working hours is never a window: offer real openings.
 - After a move or a confirmation, the "asked once" counters start again. A new request for a full time is told it is full, and the current slot stays.
 - If the demo day is not tomorrow, no call starts (`out_of_date`) until the demo is reset.
@@ -291,7 +293,7 @@ Also test the unresolved versions: case 3 with no clear answer, and case 4 that 
 | Rules | Every row in section 4, guardrail matches and near-misses | Nothing |
 | Database | Concurrent moves, replay before and after commit, waitlist promotion and delayed log delivery | PostgreSQL and an unavailable or stubbed log sink |
 | Flow | All 8 cases, full day, handoff resume after restart and MongoDB recovery | Both databases and scripted model |
-| Live | Same 8 cases with real model access, 22 edge cases, 15 extraction samples and the FAQ set | Both databases, Sarvam key and LangSmith |
+| Live | Same 8 cases with real model access, 24 edge cases, 15 extraction samples and the FAQ set | Both databases, Sarvam key and LangSmith |
 
 - From a clean seed, send three requests at once for the two open 16:00 slots. Exactly two win and the third keeps its original slot. Replay the winning and losing events. No extra promotion may occur.
 - Keep `PostgresSaver` and one resume-after-restart test.
@@ -352,7 +354,7 @@ tests/  scripts/          docs/databases.md  docs/results.md  docs/flow  docs/in
 requirements.txt  .env.example  .gitignore  README.md  SPEC.md
 ```
 
-The dashboard has four sections: call simulator with free text, schedule before and after, human review, and evaluation results. Tomorrow's board stays beside the call and the tickets, so each change is seen as it happens. Colour marks only a status, always with its word.
+The dashboard has four sections: call simulator with free text, schedule before and after, human review, and evaluation results. Tomorrow's board stays beside the call and the tickets, so each change is seen as it happens. Colour marks only a status, always with its word. The first bubble is the opening that was really said, and the grey hint in the text box follows the open question.
 
 The dashboard and tests call the same `runner` functions. No business logic in `app.py`.
 

@@ -6,7 +6,7 @@ import pytest
 from conftest import ScriptedModel, reply
 from test_cases import rows, state, tickets
 
-from shramii import config, day, runner, store, views
+from shramii import config, day, replies, runner, store, views
 
 
 def test_the_full_day_matches_the_spec_and_closing_twice_changes_nothing(demo_day):
@@ -58,7 +58,7 @@ def test_the_same_event_sent_twice_at_once_counts_once(demo_day, monkeypatch):
 
 def test_start_call_resumes_an_open_call_and_refuses_a_pointless_one(demo_day):
     call = runner.start_call("V02")
-    assert call["status"] == "waiting" and call["agent_says"].startswith("Press 1")
+    assert call["status"] == "waiting" and call["agent_says"].endswith(replies.MENU)
     turn = runner.send_turn(call["thread_id"], call["next_event_id"], "key", "7")
     again = runner.start_call("V02")
     assert (again["thread_id"], again["next_event_id"]) == (call["thread_id"], turn["next_event_id"])

@@ -119,7 +119,7 @@ def test_no_open_window_still_makes_a_whole_sentence():
     full = [{"technician": "Asha", "window_start": "09:00", "visit_id": "V01"}]
     decision = decide(turn(value="after lunch", model=reply(time_phrase="after lunch", requested_window=None)), full)
     spoken = replies.say({"say": decision.say, "offered": decision.offered, "window_now": "09:00"}, "en")
-    assert decision.offered == ["09:00"] and "move you to ." not in spoken and "keep 09:00" in spoken
+    assert decision.offered == ["09:00"] and "move you to ." not in spoken and "keep 9 to 11 AM" in spoken  # no-shortcuts: allow the user's approved patch says times aloud, not 09:00
 
 
 def test_rule_8_window_full():
@@ -171,12 +171,15 @@ def test_rule_10_another_day():
     assert (away.change, codes(away)) == ("hold", ["release_declined"])
 
 
-def test_rule_11_answer_from_the_faq_returns_to_the_question():
+@pytest.mark.parametrize("pending,known,question", [
+    ("details", {}, "ask_details"), ("details", {"appliance": "fridge"}, "ask_problem"),
+    ("landmark", {"appliance": "fridge", "problem": "not cooling"}, "ask_landmark_and_time")])
+def test_rule_11_answer_from_the_faq_returns_to_the_question(pending, known, question):
     model = reply(intent="question", question="visit fee?", appliance=None, problem=None, landmark=None,
                   **NO_TIME)
-    decision = decide({**turn(model=model), "faq": {"answer": "Rs 299."}}, SLOTS)
-    assert (decision.change, decision.tickets, decision.pending) == ("none", [], "details")
-    assert decision.say == ["faq_answer", "ask_details"]
+    decision = decide({**turn(model=model, pending=pending, details=known), "faq": {"answer": "Rs 299."}}, SLOTS)
+    assert (decision.change, decision.tickets, decision.pending) == ("none", [], pending)
+    assert decision.say == ["faq_answer", question]
 
 
 @pytest.mark.parametrize("faq,code", [({"answer": None}, "faq_unknown"), ({"failed": True}, "faq_failed")])
@@ -187,15 +190,23 @@ def test_rule_12_unknown_question_opens_a_non_blocking_ticket(faq, code):
     assert (decision.change, codes(decision), decision.tickets[0]["blocks_visit"]) == ("none", [code], False)
 
 
-@pytest.mark.parametrize("changes", [{}, dict(NO_TIME), {"landmark": None}])
+@pytest.mark.parametrize("changes", [{}, dict(NO_TIME)])
 def test_rule_13_complete_confirmation(changes):
     decision = run(model=reply(**changes), details={})
     assert (decision.change, decision.pending) == ("confirm", "anything_else")
 
 
+def test_rule_13_a_landmark_is_asked_for_once_and_is_optional():
+    first = run(model=reply(landmark=None), details={})
+    assert (first.change, first.pending, first.say, first.tickets) == ("none", "landmark", ["ask_landmark"], [])
+    second = run(model=reply(intent="confirm", appliance=None, problem=None, landmark=None, **NO_TIME), pending="landmark",
+                 details={"appliance": "fridge", "problem": "not cooling"}, counts=first.counts)
+    assert (second.change, second.pending) == ("confirm", "anything_else")
+
+
 def test_rule_14_missing_details_are_asked_once():
     first = run(model=reply(problem=None), details={})
-    assert (first.change, first.say) == ("none", ["ask_missing"])
+    assert (first.change, first.say) == ("none", ["ask_problem"])  # no-shortcuts: allow the user asked to update rule 14 to one question at a time
     second = run(model=reply(problem=None), details={}, counts=first.counts)
     assert codes(second) == ["missing_details"]
 

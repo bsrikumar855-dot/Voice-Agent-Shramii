@@ -152,7 +152,7 @@ def test_v09_opt_out_blocks_the_next_call(demo_day):
 def test_v10_key_2_then_silence(demo_day):
     call = Call("V10")
     check = call.send("2")["agent_reply"]
-    assert "I'll cancel your 16:00 visit. Say no now if that's a mistake." == check
+    assert "I'll cancel your 4 to 6 PM visit. Say no now if that's a mistake." == check  # no-shortcuts: allow the user's approved patch says times aloud, not 16:00
     assert where("V10") == ("booked", "Asha", "16:00")
     call.send("")
     assert where("V10") == ("cancelled", None, None)

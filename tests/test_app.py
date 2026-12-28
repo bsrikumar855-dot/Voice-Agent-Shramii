@@ -4,7 +4,7 @@ import pytest
 from conftest import ScriptedModel, reply
 from test_cases import rows, said, tickets, where
 
-from shramii import config, runner, views
+from shramii import config, replies, runner, views
 
 pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest
@@ -63,7 +63,7 @@ def test_v07_from_the_first_ring_to_the_new_slot(app):
                said("confirm", time_phrase="woh theek hai", requested_window="16:00"))
     page = click(call(page, "V07"), "3")
     page = say(page, "Geyser garam nahi ho raha, school ke saamne, subah 9 baje aa sakte ho?")
-    assert "16:00" in spoken(page)[-1] and where("V07") == ("booked", "Asha", "14:00")
+    assert "shaam 4 se 6 baje" in spoken(page)[-1] and where("V07") == ("booked", "Asha", "14:00")  # no-shortcuts: allow the user's approved patch says times aloud, not 16:00
     page = say(page, "Haan, woh theek hai")
     assert where("V07") == ("confirmed", "Bala", "16:00") and where("W03") == ("booked", "Asha", "14:00")
     assert '<div class="slip confirmed chosen just"><b>V07</b> <span>Confirmed</span><span class="note">(was open, on the call)' in drawn(page)
@@ -165,7 +165,7 @@ def test_an_old_demo_day_asks_for_a_reset(app, monkeypatch):
     page = call(page, "V01")
     assert any("not tomorrow any more" in w.value for w in page.warning)
     page = call(click(page, "Yes, reset"), "V01")
-    assert spoken(page)[0].startswith("Press 1")
+    assert spoken(page)[0].endswith(replies.MENU)
 
 
 def test_what_a_customer_types_is_never_html(app):
@@ -210,3 +210,43 @@ def test_a_refusal_is_not_shown_for_another_visit(app):
     assert any("This visit is on hold" in w.value for w in page.warning)
     page.selectbox(key="visit").select("V05").run()
     assert not page.warning and any("V05 now: Booked" in c.value for c in page.caption)
+
+
+def test_the_first_bubble_is_what_was_really_said(app):
+    page = call(app(), "V02")
+    opening = spoken(page)[0]
+    assert "Shramii call desk" in opening and opening.endswith(replies.MENU)
+    page = click(click(page, "7"), "7")
+    assert spoken(page)[0] == opening == rows(
+        "SELECT document->'turn'->>'agent' AS said FROM outbox WHERE document->>'event_id' LIKE '%%V02:1:1'")[0]["said"]
+    assert spoken(go(page, "Human review"))[0] == opening
+
+
+def test_the_hint_follows_the_open_question(app):
+    none = dict(appliance=None, problem=None, landmark=None, time_phrase=None, requested_window=None)
+    page = call(app(reply(**{**none, "appliance": "geyser", "problem": "not heating"}),
+                    reply(**{**none, "landmark": "opposite the school"}),
+                    said("confirm", time_phrase="4 PM", requested_window="16:00")), "V07")
+
+    def hint():
+        return page.text_input[0].placeholder
+
+    seen = [hint()]
+    page = click(page, "3")
+    seen.append(hint())
+    for words in ("Geyser is not heating", "Opposite the school", "4 PM please"):
+        page = say(page, words)
+        seen.append(hint())
+    assert seen == ["Press 1, 2 or 3, or type what the customer says", "Example: Fridge is not cooling",
+                    "Example: Near the temple, that time is fine", "Example: 2 PM", "Example: No, that is all"]
+    page = click(page, "2")
+    assert hint() == "Example: No, that was a mistake"
+
+
+def test_every_open_question_has_a_hint():
+    import re
+
+    from shramii import labels
+
+    source = (config.ROOT / "shramii" / "decision.py").read_text(encoding="utf-8")
+    assert set(re.findall(r'pending="(\w+)"', source)) <= set(labels.HINTS)

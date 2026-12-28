@@ -135,10 +135,13 @@ class _Turn:
         self.new_details = any(self.reply.get(k) for k in ("appliance", "problem", "landmark"))
         # Free text confirms only with support in the words. Keys and answered questions are clear.
         self.agreed = self.kind != "text" or bool(self.window or self.new_details or words.is_clear_yes(self.value))
+        if self.pending == "landmark" and not self.reply.get("landmark"):  # "kya bola?" and "nahi" are not a yes
+            self.agreed = bool(self.window or words.is_only_yes(self.value, keeping=True) or (
+                words.is_clear_yes(self.value) and self.reply.get("intent") == "confirm"))
 
     @property
     def complete(self) -> bool:
-        """A landmark is optional when an address is on file."""
+        """A landmark is optional when an address is on file, but it is asked for once."""
         return bool(self.details.get("appliance") and self.details.get("problem")
                     and (self.details.get("landmark") or self.address_on_file))
 
@@ -171,14 +174,30 @@ class _Turn:
     def cancel(self, why: str) -> Decision:
         return self.make("cancel", f"cancelled: {why}.", change="cancel", say=["cancelled"])
 
+    def detail_question(self) -> str:
+        """One thing at a time: the first detail that is still missing."""
+        if not self.details.get("appliance") and not self.details.get("problem"):
+            return "ask_details"
+        return "ask_problem" if self.details.get("appliance") else "ask_appliance"
+
+    def landmark_question(self, new_time: bool) -> str:
+        """Together with "is this time okay?", unless a time is already known or is asked next."""
+        return "ask_landmark" if new_time or self.time.get("time_phrase") else "ask_landmark_and_time"
+
     def keep_asking(self) -> Decision:
         """Leave the booking alone and put the open question again."""
-        prompt = {"menu": "menu", "details": "ask_details", "cancel_check": "cancel_check",
+        prompt = {"menu": "menu", "details": self.detail_question(),
+                  "landmark": self.landmark_question(self.key == "3"), "cancel_check": "cancel_check",
                   "cancel_or_reschedule": "cancel_or_reschedule", "time_choice": "offer_time",
                   "release": "ask_release", "anything_else": "anything_else",
                   "check": self.check.get("say")}[self.pending]
         return self.make("answer_and_resume", "asked a question; the pending step is unchanged.",
                          pending=self.pending, offered=self.offered, say=[prompt], check=self.check or None)
+
+    def offer_openings(self) -> Decision:
+        openings = [self.current, *[w for w in self.open if w != self.current]]
+        return self.make("offer_times", "wants another time; offer openings.", reason_code="ask_time",
+                         change=self.withdraw(), pending="time_choice", offered=openings, say=["offer_time"])
 
     def ask_again(self) -> Decision:
         decision = self.keep_asking()
@@ -279,7 +298,7 @@ def _keypress(t: _Turn) -> Decision:
             t.key, t.pending = t.value, "details"  # a promoted visit: its details are already on file
             return _schedule(t, "confirm" if t.value == "1" else "reschedule")
         return t.make("ask_details", f"pressed {t.value}; ask for details.", reason_code=f"key_{t.value}",
-                      pending="details", say=["ask_details"], key=t.value)
+                      pending="details", say=["ask_details_move" if t.value == "3" else "ask_details"], key=t.value)
     if t.first_time("wrong_key"):
         return t.make("repeat_menu", f"pressed {t.value}; repeat the menu once.", reason_code="wrong_key",
                       pending="menu", say=["wrong_key", "menu"])
@@ -402,7 +421,7 @@ def _text(t: _Turn) -> Decision:
     nothing_new = not new_details and not new_time
     if t.pending == "anything_else" and nothing_new and intent in ("confirm", "unclear", "give_details"):
         return t.make("call_ended", "had nothing more to say.", say=["goodbye"])
-    if intent == "unclear" and nothing_new and t.pending != "time_choice":
+    if intent == "unclear" and nothing_new and t.pending not in ("time_choice", "landmark"):
         if t.first_time("unclear"):
             return t.ask_again()
         return t.hold("unclear", "stayed unclear after being asked again.")
@@ -426,6 +445,8 @@ def _schedule(t: _Turn, intent: str) -> Decision:
     else:
         window = t.time.get("requested_window")
         vague = bool(t.time.get("time_phrase")) and not window
+        if t.pending == "landmark" and not t.wanted and not words.has_no(t.value) and words.is_clear_yes(t.value):
+            vague = False  # "that time is fine" agrees to the time we just named
     if t.time.get("other_day"):
         return t.hold("other_day", f"asked for {t.time['other_day']} and it is unresolved.")
 
@@ -448,18 +469,21 @@ def _schedule(t: _Turn, intent: str) -> Decision:
                       say=["window_full" if others else "window_full_none"], window=window)
 
     wants_another = not window and (t.key == "3" or intent == "reschedule")
-    if not t.complete:
-        if not t.first_time("details"):
-            return t.hold("missing_details", "did not give the appliance, problem and place.")
-        return t.make("ask_missing", "details are incomplete; ask once.", reason_code="missing_details",
-                      change=t.withdraw() if wants_another or (window and window != t.current) else "none",
-                      pending="details", say=["ask_missing"])
+    unconfirm = t.withdraw() if wants_another or (window and window != t.current) else "none"
+    if not (t.details.get("appliance") and t.details.get("problem")):
+        question = t.detail_question()
+        if not t.first_time(question):
+            return t.hold("missing_details", "did not give the appliance and the problem.")
+        return t.make("ask_missing", "details are incomplete; ask for the next one.", reason_code="missing_details",
+                      change=unconfirm, pending="details", say=[question])
+    if not t.details.get("landmark") and t.first_time("landmark"):
+        return t.make("ask_landmark", "gave the problem; ask for a landmark.", reason_code="missing_landmark",
+                      change=unconfirm, pending="landmark", say=[t.landmark_question(wants_another)])
 
     if wants_another:
         if not t.first_time("time"):
             return t.hold("vague_time", "did not say which time to move to.")
-        return t.make("offer_times", "wants another time; offer openings.", reason_code="ask_time",
-                      change=t.withdraw(), pending="time_choice", offered=keep_or_move, say=["offer_time"])
+        return t.offer_openings()
 
     if window and window != t.current:
         t.counts = {}  # settled: a later request may be asked about again

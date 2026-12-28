@@ -41,7 +41,7 @@ def test_a_different_hour_is_never_confirmed(demo_day):
     call.send("1")
     call.send("AC leaking near the bus stand, 4 baje theek hai")
     assert where("V08") == ("booked", "Bala", "14:00")
-    assert "16:00" in call.last["agent_reply"]  # one yes/no question
+    assert "4 se 6 baje" in call.last["agent_reply"]  # one yes/no question; no-shortcuts: allow the user's approved patch says times aloud, not 16:00
 
 
 @pytest.mark.parametrize("words", ["Haan, kar do", "Haan, de do", "yes do that", "theek hai"])
@@ -276,7 +276,7 @@ def test_sounds_good_after_one_offer_is_asked_about(demo_day, model_window):
     call.send("Sounds good")
     not_moved_v07()
     assert state("V07")["status"] == "booked" and tickets("V07") == []
-    assert "16:00" in call.last["agent_reply"]
+    assert "4 to 6 PM" in call.last["agent_reply"]  # no-shortcuts: allow the user's approved patch says times aloud, not 16:00
     call.send("yes")
     assert where("V07") == ("confirmed", "Bala", "16:00")
 
@@ -284,7 +284,7 @@ def test_sounds_good_after_one_offer_is_asked_about(demo_day, model_window):
 def test_an_unclear_reply_to_two_offers_is_asked_once_then_held(demo_day):
     call = vague_v08(said("unclear"), said("unclear"))
     call.send("dekhte hain")
-    assert where("V08") == ("booked", "Bala", "14:00") and "14:00" in call.last["agent_reply"]
+    assert where("V08") == ("booked", "Bala", "14:00") and "2 se 4 baje" in call.last["agent_reply"]  # no-shortcuts: allow the user's approved patch says times aloud, not 14:00
     call.send("pata nahi")
     assert where("V08") == ("held", "Bala", "14:00") and len(tickets("V08")) == 1
 
@@ -409,7 +409,9 @@ def test_a_latin_safety_message_is_in_english_then_hinglish(demo_day, visit_id, 
     call = Call(visit_id)
     call.send(words)
     spoken = call.last["agent_reply"]
-    assert spoken.index("A person will review this") < spoken.index("Hamari team ka koi vyakti ise dekhega")
+    english, hinglish = (("A person will review this", "Hamari team ka koi vyakti ise dekhega") if "gas" in words else
+                         ("Our team will look at this urgently", "Hamari team ise turant dekhegi"))
+    assert spoken.index(english) < spoken.index(hinglish)
     assert not DEVANAGARI.search(spoken)
     if "gas" in words:
         assert spoken.count("1906") == 2

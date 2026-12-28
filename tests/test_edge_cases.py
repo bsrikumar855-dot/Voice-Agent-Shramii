@@ -152,7 +152,7 @@ def test_moved_then_wants_the_old_time_back(demo_day):
                        said("reschedule", time_phrase="2 baje", requested_window="14:00"), said("confirm"))
     call.send("Haan, woh theek hai")
     call.send("Actually 2 baje hi theek tha")
-    assert "14:00" in call.last["agent_reply"]
+    assert "dopahar 2 se 4 baje" in call.last["agent_reply"].lower()
     assert where("V07")[1:] == ("Bala", "16:00") and where("W03")[1:] == ("Asha", "14:00")
     call.send("Theek hai")
     assert where("V07") == ("confirmed", "Bala", "16:00")
@@ -248,7 +248,7 @@ def test_a_slot_lost_during_the_call_is_admitted(demo_day):
     execute("UPDATE schedule SET visit_id = 'V03' WHERE technician_id = 'T3' AND window_start = '16:00'")
     call.send("Haan, woh theek hai")
     assert where("V07")[1:] == ("Asha", "14:00")
-    assert "16:00 baje kar di" not in call.last["agent_reply"]
+    assert "ab kal shaam 4 se 6 baje hai" not in call.last["agent_reply"]  # no-shortcuts: allow the user asked for the patch's new wording of a move here
 
 
 def test_opting_out_covers_the_customers_other_visit(demo_day):

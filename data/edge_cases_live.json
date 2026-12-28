@@ -554,6 +554,83 @@
      }
     }
    ]
+  },
+  {
+   "name": "L23",
+   "id": "V02",
+   "title": "A natural confirmation, one step at a time",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 09:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "My fridge is not cooling",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 09:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Near the Ganesh temple, yes that time is fine",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 09:00",
+      "tickets": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "L24",
+   "id": "V07",
+   "title": "A natural move, one step at a time",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "3",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Geyser is not heating",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Opposite the school",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "4 PM please",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 16:00",
+      "tickets": 0
+     }
+    }
+   ]
   }
  ]
 }

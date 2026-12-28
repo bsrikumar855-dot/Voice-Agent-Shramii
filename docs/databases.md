@@ -78,9 +78,9 @@ ORDER BY t.name, s.window_start;
 | Asha | 14:00 | W03 | Demo Customer W03 | confirmed | opposite the test school | W03 confirmed at 14:00: geyser, not heating, opposite the test school. |
 | Asha | 16:00 | - | - | open | - | freed by V10; nobody waiting accepts 16:00 |
 | Bala | 09:00 | V02 | Demo Customer V02 | held | - | V02 pressed a wrong key twice. |
-| Bala | 11:00 | V05 | Demo Customer V05 | confirmed | in front of the bank | V05 confirmed at 11:00: washing machine, not draining, in front of the bank. |
+| Bala | 11:00 | V05 | Demo Customer V05 | confirmed | bank ke saamne | V05 confirmed at 11:00: washing machine, paani nahi nikal rahi, bank ke saamne. |
 | Bala | 14:00 | V08 | Demo Customer V08 | confirmed | near the bus stand | V08 confirmed at 14:00: AC, water leaking, near the bus stand. |
-| Bala | 16:00 | V07 | Demo Customer V07 | confirmed | in front of the school | V07 moved 14:00 to 16:00: the customer chose an open slot. |
+| Bala | 16:00 | V07 | Demo Customer V07 | confirmed | opposite the school | V07 moved 14:00 to 16:00: the customer chose an open slot. |
 | Dev | 09:00 | V03 | Demo Customer V03 | held | - | V03 did not answer twice. |
 | Dev | 11:00 | V06 | Demo Customer V06 | held | - | V06 reported a danger: “There is a burning smell from the microwave”. |
 | Dev | 14:00 | V09 | Demo Customer V09 | held | - | V09 asked not to be called again; a person must decide about the visit. |
@@ -96,21 +96,21 @@ db.calls.findOne({visit_id: "V01"})
 
 ```json
 {
-  "_id": "demob982d9c3:V01:1",
+  "_id": "democa5b0572:V01:1",
   "attempt": 1,
   "turns": {
-    "demob982d9c3:V01:1:1": {
+    "democa5b0572:V01:1:1": {
       "kind": "key",
-      "agent": "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+      "agent": "Namaste! Main Shramii call desk ka automated assistant bol raha hoon. Kal subah 9 se 11 baje aapki repair visit hai. Aap Hindi ya English mein baat kar sakte hain. Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
       "order": 1,
       "reply": "1",
       "language": null,
       "extracted": null,
-      "agent_reply": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?"
+      "agent_reply": "Bahut badhiya, dhanyavaad. Kaunsi machine mein dikkat hai, aur kya ho raha hai?"
     },
-    "demob982d9c3:V01:1:2": {
+    "democa5b0572:V01:1:2": {
       "kind": "text",
-      "agent": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+      "agent": "Bahut badhiya, dhanyavaad. Kaunsi machine mein dikkat hai, aur kya ho raha hai?",
       "order": 2,
       "reply": "Fridge thanda nahi ho raha, mandir ke paas, subah 9 se 11.",
       "language": "hinglish",
@@ -127,11 +127,11 @@ db.calls.findOne({visit_id: "V01"})
         "time_phrase": "subah 9 se 11",
         "requested_window": "09:00"
       },
-      "agent_reply": "Aapki visit kal 09:00 baje ke liye confirm ho gayi hai. Aur kuch?"
+      "agent_reply": "Ho gaya! Aapki visit kal subah 9 se 11 baje ke liye confirm hai. Aur kuch?"
     },
-    "demob982d9c3:V01:1:3": {
+    "democa5b0572:V01:1:3": {
       "kind": "no_answer",
-      "agent": "Aapki visit kal 09:00 baje ke liye confirm ho gayi hai. Aur kuch?",
+      "agent": "Ho gaya! Aapki visit kal subah 9 se 11 baje ke liye confirm hai. Aur kuch?",
       "order": 3,
       "reply": "",
       "language": null,
@@ -152,11 +152,11 @@ db.decision_logs.find({route: "human"}, {visit_id: 1, reason: 1, priority: 1})
 
 | _id | visit_id | priority | reason |
 |---|---|---|---|
-| demob982d9c3:V02:1:2 | V02 | normal | V02 pressed a wrong key twice. |
-| demob982d9c3:V03:2:1 | V03 | normal | V03 did not answer twice. |
-| demob982d9c3:V05:1:3 | V05 | normal | V05 asked “How much will the repair cost?”; the FAQ has no answer, so a person will follow up. The visit stays confirmed. |
-| demob982d9c3:V06:1:2 | V06 | urgent | V06 reported a danger: “There is a burning smell from the microwave”. |
-| demob982d9c3:V09:1:1 | V09 | normal | V09 asked not to be called again; a person must decide about the visit. |
+| democa5b0572:V02:1:2 | V02 | normal | V02 pressed a wrong key twice. |
+| democa5b0572:V03:2:1 | V03 | normal | V03 did not answer twice. |
+| democa5b0572:V05:1:3 | V05 | normal | V05 asked “How much will the repair cost?”; the FAQ has no answer, so a person will follow up. The visit stays confirmed. |
+| democa5b0572:V06:1:2 | V06 | urgent | V06 reported a danger: “There is a burning smell from the microwave”. |
+| democa5b0572:V09:1:1 | V09 | normal | V09 asked not to be called again; a person must decide about the visit. |
 
 A ticket does not always stop a visit. V05 asked a question the FAQ cannot answer, so a person follows up,
 but the visit stays confirmed.

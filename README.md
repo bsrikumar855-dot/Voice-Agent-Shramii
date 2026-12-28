@@ -113,6 +113,20 @@ to use the real AI.
 Open <http://127.0.0.1:8501> if your browser does not open by itself. Pick a visit, press **Start call**, and type what a
 customer might say.
 
+## How a call sounds
+
+| | |
+|---|---|
+| Agent | Hello! This is the automated assistant from Shramii call desk, about your repair visit tomorrow, 9 to 11 AM. You can talk to me in English or Hindi. Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule. |
+| Customer | presses 1 |
+| Agent | Great, thank you. Which appliance is giving you trouble, and what is wrong with it? |
+| Customer | My fridge is not cooling |
+| Agent | Got it. Is there a landmark near your home? And is tomorrow, 9 to 11 AM, still okay for you? |
+| Customer | Near the Ganesh temple, yes that time is fine |
+| Agent | Done! Your visit is confirmed for tomorrow, 9 to 11 AM. Anything else? |
+
+It follows the customer into Hindi or Hinglish. There is no language button, because 1 must mean "confirm".
+
 ## The eight cases
 
 | # | Customer says | System does | Why |
@@ -120,7 +134,7 @@ customer might say.
 | 1 | Presses 7, twice | Repeats the menu once, then puts the visit on hold for a person | A wrong key is not an answer |
 | 2 | Does not pick up, twice | Calls once more, then holds | Silence never cancels a booking |
 | 3 | Presses 1, then "I will not be home", then "Cancel it" | Asks "cancel or reschedule?", keeps the slot, and cancels only on the clear answer | People change their mind mid-call |
-| 4 | "Come sometime after lunch, maybe" | Offers the real times, 14:00 or 16:00, and waits for a clear one | A guess could send someone at the wrong time |
+| 4 | "Come sometime after lunch, maybe" | Offers the real times, 2 to 4 PM or 4 to 6 PM, and waits for a clear one | A guess could send someone at the wrong time |
 | 5 | Asks for 09:00, which is full | Says so, offers 16:00, and moves the visit only after a yes | The old slot stays safe until the new one is certain |
 | 6 | "There is a burning smell" | Gives a safety message, opens an urgent ticket and holds the visit | Fixed rules catch common dangers before the AI is asked; the AI looks for any other |
 | 7 | "How much will the repair cost?" | Says it does not know, opens a ticket, and keeps the visit confirmed | Only the Rs 299 visit fee is known; it never invents a price |
@@ -145,7 +159,7 @@ These are the only prices the agent knows. They are stored in [data/faq.json](da
 
 ![How one call works, from the menu to the saved result](docs/flow/flow-diagram.png)
 
-1. **Calling agent** checks the customer may be called, reads the menu and waits.
+1. **Calling agent** checks the customer may be called, greets them, reads the menu and waits.
 2. **Fixed rules** look for danger and "don't call me" before any AI is used.
 3. **Detail agent** asks Sarvam's `sarvam-105b` to turn free text into a checked form.
 4. Questions go to a small **FAQ search**. The AI may only pick a stored answer, or none.
@@ -196,7 +210,7 @@ Sarvam may refuse some requests. Put `.\.venv\Scripts\python.exe -m` in front:
 | `shramii.cli faq-eval` | 24 FAQ questions. `--in-call` asks them the way a caller would; `--holdout` uses 12 more that were never used for tuning | [faq_results.md](docs/faq_results.md) |
 | `shramii.cli extract-eval` | 15 sentences, scored field by field | [extraction_results.md](docs/extraction_results.md) |
 
-`shramii.cli edge-eval <label>` runs the 22 extra situations in [docs/edge_cases.md](docs/edge_cases.md).
+`shramii.cli edge-eval <label>` runs the 24 extra situations in [docs/edge_cases.md](docs/edge_cases.md).
 
 The FAQ questions and the 15 sentences were committed before the search code, in commit `609a52b`, and
 have not been edited since.
@@ -212,6 +226,10 @@ For the other commands, run `.\.venv\Scripts\python.exe -m shramii.cli --help`.
   confirmed without a clear yes.
 - **A question that names a time.** "4 baje kyun?" ("why 4?") can be taken as choosing an offered 16:00, if the
   AI also reads it that way.
+- **A landmark counts as a yes to the time.** After key 1 the agent asks for a landmark and whether the time is still
+  okay. "Near the temple" alone confirms, because the customer already pressed 1.
+- **A full time after "Which time would you like?"** The agent asks for a yes or no about the full time, and a yes sends
+  the call to a person. If the customer names the full time earlier, it offers the open one, as in case 5.
 - **Questions that do not sound like one.** "Can my neighbour's child open the door for you?" was read as
   "I will not be home", so the FAQ was never searched.
 - **Two questions at once.** The FAQ search gives one answer or none, so "What is the fee, and do you take

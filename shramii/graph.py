@@ -45,9 +45,12 @@ def build_graph(store, model, mongo_db, checkpointer, faq):
         visit = store.visit(state["visit_id"])
         if visit["do_not_call"]:
             return {"say": "", "pending": None}
-        return {"say": replies.MENU, "pending": "menu", "turn": 0, "time": {}, "check": None,
+        slot = current_slot(state["visit_id"], store.slots(visit["service_date"]))
+        language = words.reply_language("", None, visit["language"])
+        return {"say": replies.opening(slot and slot["window_start"], language), "pending": "menu",
+                "turn": 0, "time": {}, "check": None,
                 "details": {k: visit[k] for k in ("appliance", "problem", "landmark") if visit[k]}, "counts": {},
-                "offered": [], "language": words.reply_language("", None, visit["language"]), "address_on_file": bool(visit["address"])}
+                "offered": [], "language": language, "address_on_file": bool(visit["address"])}
 
     def wait_for_reply(state: CallState):
         event = interrupt({"say": state["say"]})
