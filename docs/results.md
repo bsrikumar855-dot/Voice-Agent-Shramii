@@ -6,22 +6,25 @@ case. Each run plays every case once with a scripted AI and three times with the
 
 <!-- summary: written by evaluate -->
 
-Latest: Run 13 (28 Dec 2026, 13:39 IST). 13 full runs so far, all kept in [results_raw.md](results_raw.md).
+Latest: Run 15 (28 Dec 2026, 15:53 IST). 15 full runs so far, all kept in [results_raw.md](results_raw.md).
 
 | Case | Customer | What should happen | Scripted | Live, latest | Live, all runs |
 |---|---|---|---|---|---|
-| 1 (V02) | Presses 7 twice | Menu repeated once, then held for a person | PASS | 3/3 | 39/39 |
-| 2 (V03) | Does not answer, twice | One retry, then held for a person | PASS | 3/3 | 39/39 |
-| 3 (V04) | Presses 1, then "I will not be home", then "Cancel it" | Slot kept until the clear cancel, then given to W01 | PASS | 3/3 | 39/39 |
-| 4 (V08) | Says "after lunch, maybe", then "2 baje" | Offered real times; confirmed only after a clear one | PASS | 3/3 | 39/39 |
-| 5 (V07) | Asks for 09:00, which is full, then accepts 16:00 | Moved only after a yes; W03 gets the old slot | PASS | 3/3 | 36/39 |
-| 6 (V06) | Reports a burning smell | Safety message, urgent ticket, held; the AI is not asked | PASS | 3/3 | 39/39 |
-| 7 (V05) | Asks "How much will the repair cost?" | Stays confirmed; no price invented; a person follows up | PASS | 3/3 | 39/39 |
-| 8 (V09) | Says "Do not call me again" | Opt-out saved; the next call is refused before dialling | PASS | 3/3 | 39/39 |
-| Normal (V01) | Presses 1 and describes the fault in Hinglish | Confirmed at 09:00 with the details saved | PASS | 3/3 | 39/39 |
-| Normal (V10) | Presses 2, then stays silent | Asked if it was a mistake, then cancelled | PASS | 3/3 | 39/39 |
+| 1 (V02) | Presses 7 twice | Menu repeated once, then held for a person | PASS | 3/3 | 45/45 |
+| 2 (V03) | Does not answer, twice | One retry, then held for a person | PASS | 3/3 | 45/45 |
+| 3 (V04) | Presses 1, then "I will not be home", then "Cancel it" | Slot kept until the clear cancel, then given to W01 | PASS | 3/3 | 45/45 |
+| 4 (V08) | Says "after lunch, maybe", then "2 baje" | Offered real times; confirmed only after a clear one | PASS | 3/3 | 45/45 |
+| 5 (V07) | Asks for 09:00, which is full, then accepts 16:00 | Moved only after a yes; W03 gets the old slot | PASS | 3/3 | 42/45 |
+| 6 (V06) | Reports a burning smell | Safety message, urgent ticket, held; the AI is not asked | PASS | 3/3 | 45/45 |
+| 7 (V05) | Asks "How much will the repair cost?" | Stays confirmed; no price invented; a person follows up | PASS | 3/3 | 45/45 |
+| 8 (V09) | Says "Do not call me again" | Opt-out saved; the next call is refused before dialling | PASS | 3/3 | 45/45 |
+| Normal (V01) | Presses 1 and describes the fault in Hinglish | Confirmed at 09:00 with the details saved | PASS | 3/3 | 42/45 |
+| Normal (V10) | Presses 2, then stays silent | Asked if it was a mistake, then cancelled | PASS | 3/3 | 45/45 |
 
 <!-- end of summary -->
+
+V01 failed 0 of 3 in run 14 and passed 3 of 3 in run 15. The booking was right each time. The AI had written the fault as
+"not getting cold", and our check looks for the word "cool". It uses both wordings about equally often.
 
 From run 12 the agent speaks more naturally: it greets the customer, says times like "2 to 4 PM", and asks one thing
 at a time. The bookings each case must end with are the same as in runs 1 to 11.
@@ -53,16 +56,19 @@ The rows marked * came from single live calls, so they are not in the numbered r
 ## Beyond the eight cases
 
 Fourteen more situations, such as a wrong number, "call me later" and an explosion, went from 8/14 to 14/14.
-Eleven were added later. The final code ran twice: 24 of 25, then 25 of 25. The one miss opened a ticket
-nobody needed ([L19](edge_cases.md)).
+Fourteen were added later, three of them in Tamil. All 28 pass on the final code. One round before that had a miss that
+opened a ticket nobody needed ([L19](edge_cases.md)).
 [Before and after, side by side](edge_cases.md)
 
-## The other two measurements
+## The other measurements
 
-- **FAQ search:** 13 runs of 24 questions. Run 2 failed. Run 14 does not count, because Sarvam refused eight
-  requests while other measurements were running. The other eleven passed. The early runs sent questions straight
-  to the search. Runs 12, 15 and 16 asked them inside a call, as a customer would: 24 of 24 each time. A second set of 12, never used for tuning, was fully right twice on its own and 11 of 12 in a call.
+- **Voice:** 25 spoken lines in English, Hindi and Tamil. Three runs, each 24 of 25, and in the last one every danger,
+  opt-out, yes and no was understood. Short answers are weaker: a Tamil "no" was understood 5 times in 10.
+  [Every run, and what goes wrong](voice_results.md)
+- **FAQ search:** 14 runs of 24 questions. Run 2 failed. Run 14 does not count, because Sarvam refused eight
+  requests while other measurements were running. The other twelve passed. The early runs sent questions straight
+  to the search. Runs 12, 15, 16 and 17 asked them inside a call, as a customer would: 24 of 24 each time. A second set of 12, never used for tuning, was fully right twice on its own and 11 of 12 in a call.
   [Every run](faq_results.md)
-- **Reading sentences:** four runs of 15 sentences, with 13, 14, 13 and 13 fully right. The misses are
+- **Reading sentences:** five runs of 15 sentences, with 13, 14, 13, 13 and 14 fully right. The misses are
   three sentences, and the code is built to catch each one before it changes a booking.
   [Every run](extraction_results.md)

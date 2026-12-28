@@ -690,6 +690,127 @@
      }
     }
    ]
+  },
+  {
+   "name": "L26",
+   "id": "V05",
+   "title": "Tamil: confirms, one step at a time",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "ஃப்ரிட்ஜ்ல கூலிங் இல்ல.",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "கோயில் பக்கத்துல, அந்த நேரம் சரி.",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "L27",
+   "id": "V07",
+   "title": "Tamil: a full time, then the open one",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "3",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "கீசர் சூடாகல.",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "ஸ்கூல் எதிர்ல.",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "காலை 9 மணிக்கு வர முடியுமா?",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0,
+      "offered": [
+       "16:00"
+      ]
+     }
+    },
+    {
+     "kind": "text",
+     "value": "சரிங்க.",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 16:00",
+      "tickets": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "L28",
+   "id": "V04",
+   "title": "Tamil: cancels, but only after a clear yes",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "எனக்கு விசிட் வேண்டாம், கேன்சல் பண்ணணும்.",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "ஆமா? என்ன சொன்னீங்க?",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "ஆமாங்க.",
+     "expect": {
+      "status": "cancelled"
+     }
+    }
+   ]
   }
  ]
 }

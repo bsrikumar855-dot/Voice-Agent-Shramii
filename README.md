@@ -3,9 +3,9 @@
 ## What it does
 
 A home-repair company has ten visits booked for tomorrow. This agent calls each customer, understands
-the answer in English, Hindi or Hinglish, and updates the schedule. It confirms, cancels or moves the
+the answer in English, Hindi, Hinglish or Tamil, and updates the schedule. It confirms, cancels or moves the
 visit, gives a freed slot to the next waiting customer, and passes anything unclear or unsafe to a
-person. The calls are typed, not spoken, and every customer is made up.
+person. The calls can be typed or spoken, and every customer is made up.
 
 ![The call simulator: V07 asks for a full time and accepts 16:00](docs/screens/1-call-simulator.png)
 
@@ -117,7 +117,7 @@ customer might say.
 
 | | |
 |---|---|
-| Agent | Hello! This is the automated assistant from Shramii call desk, about your repair visit tomorrow, 9 to 11 AM. You can talk to me in English or Hindi. Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule. |
+| Agent | Hello! This is the automated assistant from Shramii call desk, about your repair visit tomorrow, 9 to 11 AM. You can talk to me in English, Hindi or Tamil. Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule. |
 | Customer | presses 1 |
 | Agent | Great, thank you. Which appliance is giving you trouble, and what is wrong with it? |
 | Customer | My fridge is not cooling |
@@ -125,7 +125,19 @@ customer might say.
 | Customer | Near the Ganesh temple, yes that time is fine |
 | Agent | Done! Your visit is confirmed for tomorrow, 9 to 11 AM. Anything else? |
 
-It follows the customer into Hindi or Hinglish. There is no language button, because 1 must mean "confirm".
+It follows the customer into Hindi, Hinglish or Tamil. There is no language key, because 1 must mean "confirm".
+
+### Speaking instead of typing
+
+![A Tamil call by voice](docs/screens/5-voice.png)
+
+1. Open the dashboard at <http://127.0.0.1:8501>. The browser gives the microphone only to this address, not to a network one.
+2. Choose the customer's language, turn on **Voice** and press **Start call**. The agent greets you aloud.
+3. Press the microphone, speak, and press stop. Allow the microphone when the browser asks.
+
+The words you said appear in the conversation and take the same path as typed text, so the voice never decides a booking.
+Typing and the key buttons work as before. Voice needs a Sarvam key; without one, or if it fails, the call goes on in text.
+Recordings are sent to Sarvam to be written down, and are never saved here. A reply takes about 6 to 12 seconds.
 
 ## The eight cases
 
@@ -210,7 +222,8 @@ Sarvam may refuse some requests. Put `.\.venv\Scripts\python.exe -m` in front:
 | `shramii.cli faq-eval` | 24 FAQ questions. `--in-call` asks them the way a caller would; `--holdout` uses 12 more that were never used for tuning | [faq_results.md](docs/faq_results.md) |
 | `shramii.cli extract-eval` | 15 sentences, scored field by field | [extraction_results.md](docs/extraction_results.md) |
 
-`shramii.cli edge-eval <label>` runs the 25 extra situations in [docs/edge_cases.md](docs/edge_cases.md).
+`shramii.cli edge-eval <label>` runs the 28 extra situations in [docs/edge_cases.md](docs/edge_cases.md), and
+`shramii.cli voice-check` speaks 25 lines in three languages and checks what was heard ([voice_results.md](docs/voice_results.md)).
 
 The FAQ questions and the 15 sentences were committed before the search code, in commit `609a52b`, and
 have not been edited since.
@@ -232,8 +245,13 @@ For the other commands, run `.\.venv\Scripts\python.exe -m shramii.cli --help`.
   "I will not be home", so the FAQ was never searched.
 - **Two questions at once.** The FAQ search gives one answer or none, so "What is the fee, and do you take
   UPI?" goes to a person even though both answers are stored.
-- **Other languages.** Only English, Hindi and Hinglish are supported. Tamil gets a yes/no question in
-  Hinglish or English, then a person.
+- **A spoken "Huh?" can count as a yes.** Sarvam wrote it as "Ha" or "हाँ" about 4 times in 10. Right after "Do you want to
+  cancel?", that cancels the visit. Typed text is not affected.
+- **Short Tamil answers by voice.** "வேண்டாம்" (no) was understood 5 times in 10. A miss is never taken as a yes, so the
+  agent asks again.
+- **Voice is a demo, not a phone line.** You take turns, it cannot be interrupted, and noise or a strong accent will cause
+  mistakes. We measured it with clean computer voices, not real people.
+- **Languages.** English, Hindi, Hinglish and Tamil. Tamil is read only in Tamil script, not in English letters.
 - **Extra questions.** The agent sometimes asks "yes or no?" when a person would have understood.
 - **Safety rules are cautious.** Some harmless sentences will be marked urgent.
 - **The AI is not fully repeatable.** The same sentence can be read differently on another day.
@@ -243,7 +261,7 @@ For the other commands, run `.\.venv\Scripts\python.exe -m shramii.cli --help`.
 
 ## Left out on purpose
 
-Real phone calls and voice, web endpoints, login, deployment, message queues, training a model,
+Real phone calls, live streaming voice, web endpoints, login, deployment, message queues, training a model,
 technician skills and travel time, and booking any day other than tomorrow.
 
 ## AI tools

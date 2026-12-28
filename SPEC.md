@@ -14,8 +14,8 @@ Python 3.11 or 3.12 on Windows, LangGraph, LangChain, Pydantic, Sarvam, PostgreS
 |---|---|---|
 | Extraction and FAQ selection | `sarvam-105b` via `ChatSarvam` | `langchain-sarvam==0.2.1`. All versions are pinned in `requirements.txt`. |
 | FAQ embeddings | `embeddinggemma-2` | A small LangChain embeddings adapter calls `POST /v2/embeddings` directly. `SarvamEmbeddings` in `langchain-sarvam==0.2.1` needs an SDK client that `sarvamai` 0.1.52 does not have. |
-| Customer speech to text | `saaras:v4`, mode `codemix` | Voice step only |
-| Agent text to speech | `bulbul:v4-flash` | Voice step only. Cache audio for fixed lines |
+| Customer speech to text | `saaras:v4`, mode `transcribe`, language `unknown` | Only when Voice is on. Recordings are never saved |
+| Agent text to speech | `bulbul:v3`, speaker `shubh` | Only when Voice is on. A small cache in memory |
 
 - Keep `SARVAM_API_KEY`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, `LANGSMITH_TRACING=true`, `DATABASE_URL` and `MONGODB_URI` in a gitignored local `.env`. Include placeholder names only in `.env.example`. Use a dedicated mock database. No keys, URIs or real numbers in traces, screenshots or Git.
 - On a machine without Docker, use an existing compatible database pair or [Neon Free](https://neon.com/docs/introduction/plans) and [MongoDB Atlas M0](https://www.mongodb.com/docs/atlas/tutorial/deploy-free-tier-cluster/). Provide both URIs to the same code. Check actual connectivity before relying on either service. No account creation or paid upgrades by the coding agent.
@@ -25,7 +25,7 @@ Python 3.11 or 3.12 on Windows, LangGraph, LangChain, Pydantic, Sarvam, PostgreS
 
 ## 3. Flow
 
-Calling agent prompt: first a greeting that says it is the automated assistant from Shramii call desk, the visit time, and that the customer may speak English or Hindi; then exactly “Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.” Acknowledge each key and save every distinct input, including invalid keys and unanswered calls.
+Calling agent prompt: first a greeting that says it is the automated assistant from Shramii call desk, the visit time, and that the customer may speak English, Hindi or Tamil; then exactly “Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.” Acknowledge each key and save every distinct input, including invalid keys and unanswered calls.
 
 ```mermaid
 flowchart TD
@@ -198,7 +198,7 @@ class CustomerReply(BaseModel):
     question: str | None
     urgent: bool
     opt_out: bool
-    language: Literal["en","hi","hinglish"]
+    language: Literal["en","hi","hinglish","ta"]
 ```
 
 - Create `ChatSarvam(model="sarvam-105b", temperature=0)` in one adapter. Use `.with_structured_output(CustomerReply, method="json_schema")`. Validate every reply, including cross-field checks. Treat malformed responses as failures. Switch off the dependency's own retries. Keep one owner of retries with at most two total attempts, targeting 15 seconds each.
@@ -212,13 +212,13 @@ class CustomerReply(BaseModel):
 
 ### Rules that run before the model
 
-`guardrails.py` holds two pattern lists, for urgent and opt-out, in all three language styles. The model's `urgent` and `opt_out` values are a second layer: either one is enough to act.
+`guardrails.py` holds two pattern lists, for urgent and opt-out, in all three language styles. `tamil.py` turns Tamil phrases into words that these lists and `words.py` already know. The model's `urgent` and `opt_out` values are a second layer: either one is enough to act.
 
 Tests must include near-misses. "Jaldi aana" and "जल्दी भेजिए" mean "come quickly" and must not match "jal" (burn). "AC gas refill" must not match a gas leak. "Cancel mat karna" must not match an opt-out. "Don't call" with a time of day is a preference, not an opt-out, unless it also says again, ever, dobara or kabhi.
 
 ## 8. FAQ and price lookup (RAG)
 
-- `faq.json` has about 12 entries. Each has an ID, title, English, Hindi and Hinglish answers and a `covers` note.
+- `faq.json` has about 12 entries. Each has an ID, title, English, Hindi, Hinglish and Tamil answers and a `covers` note.
 - Index the mock bilingual FAQ once. Use `embeddinggemma-2` through Sarvam's documented `/v2/embeddings` API, called directly by the adapter in `llm.py`. Check for 768 finite values per vector. Format documents as `title: <title> | text: <passage>` and queries as `task: search result | query: <question>`. Ensure prefixes are added exactly once. Use cosine similarity in memory and retrieve three IDs. Verify the adapter on the target machine before depending on a particular wrapper.
 - If `embeddinggemma-2` returns 404 or fails, record the failure and use `fastembed` with `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 values per vector), without the Gemma prefixes, after testing retrieval. Record which provider was used. Never claim that a hosted call succeeded on the strength of a fallback.
 - Search with the customer's own words, not the model's summary of the question. Measure questions both on their own and asked inside a call.
@@ -278,7 +278,8 @@ Also test the unresolved versions: case 3 with no clear answer, and case 4 that 
 |---|---|
 | A customer message cannot be read (model timeout or invalid JSON), before or after confirmation | 2 attempts, 15 seconds each. Then one transaction holds the visit, opens the ticket and marks the original event processed with outcome `failed` |
 | FAQ search or answer fails | Keep the booking status, say a person will follow up (unless the customer opted out) and open a non-blocking ticket |
-| Speech-to-text fails | Ask once to repeat, then offer text input |
+| Speech-to-text fails, or nothing is understood | Ask to repeat or type. No turn is used and nothing is saved |
+| Text-to-speech fails | The reply is on the screen; the call goes on in text |
 | MongoDB fails | Keep the booking and retry the log later from `outbox` |
 | PostgreSQL down | Do not promise any change or acknowledge an unsaved event. Pause outbound attempts and resume on recovery. The source can redeliver the event with its original ID. |
 | Slot taken during the call | The old slot is kept and current openings are offered |
@@ -293,7 +294,7 @@ Also test the unresolved versions: case 3 with no clear answer, and case 4 that 
 | Rules | Every row in section 4, guardrail matches and near-misses | Nothing |
 | Database | Concurrent moves, replay before and after commit, waitlist promotion and delayed log delivery | PostgreSQL and an unavailable or stubbed log sink |
 | Flow | All 8 cases, full day, handoff resume after restart and MongoDB recovery | Both databases and scripted model |
-| Live | Same 8 cases with real model access, 25 edge cases, 15 extraction samples and the FAQ set | Both databases, Sarvam key and LangSmith |
+| Live | Same 8 cases with real model access, 28 edge cases, 15 extraction samples and the FAQ set | Both databases, Sarvam key and LangSmith |
 
 - From a clean seed, send three requests at once for the two open 16:00 slots. Exactly two win and the third keeps its original slot. Replay the winning and losing events. No extra promotion may occur.
 - Keep `PostgresSaver` and one resume-after-restart test.
@@ -348,13 +349,15 @@ In production the two databases cannot share one commit. Persist the requested c
 app.py                    Streamlit dashboard
 shramii/  cli.py config.py seed.py store.py mongo.py models.py guardrails.py
           llm.py extraction.py rag.py words.py decision.py replies.py graph.py runner.py
-          handoffs.py day.py views.py labels.py page_parts.py dashboard.css evaluate.py check.py tracing.py
+          handoffs.py day.py views.py labels.py page_parts.py dashboard.css tamil.py voice.py voice_desk.py voice_check.py evaluate.py check.py tracing.py
 sql/schema.sql            data/faq.json  data/faq_eval.json  data/finetune.jsonl  data/scenarios.json
 tests/  scripts/          docs/databases.md  docs/results.md  docs/flow  docs/integration
 requirements.txt  .env.example  .gitignore  README.md  SPEC.md
 ```
 
 The dashboard has four sections: call simulator with free text, schedule before and after, human review, and evaluation results. Tomorrow's board stays beside the call and the tickets, so each change is seen as it happens. Colour marks only a status, always with its word. The first bubble is the opening that was really said, and the grey hint in the text box follows the open question.
+
+With Voice on, a recording becomes text and takes the same path as typed text. At the menu only, a spoken one, two or three is that key. Each reply is spoken once. Hinglish is spoken from its Hindi version, and the menu sentence always in English. A silent recording is never sent, because Sarvam invents words for silence. A language we do not speak counts as not heard. Scripted runs never use voice.
 
 The dashboard and tests call the same `runner` functions. No business logic in `app.py`.
 

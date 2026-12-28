@@ -1,5 +1,36 @@
 # Voice check (live)
 
+Another Sarvam voice plays the customer, so these are clean recordings and not real people. A real microphone, noise and
+accents will do worse. Every run is kept below. The code changed between them:
+
+- After run 1: a short "हाँ" came back in Odia. We listened again and told Sarvam the call's language.
+- After run 2: that was undone. It also turned "Ah" and "Huh?" into "हाँ", which could cancel a visit. A language we do not
+  speak now counts as not heard, and the customer is asked to repeat.
+
+## Short answers, ten voices each (final code)
+
+| Said | Understood | Written wrongly as |
+|---|---|---|
+| Yes | 10/10 | |
+| No | 10/10 | |
+| हाँ (yes) | 10/10 | |
+| नहीं (no) | 9/10 | Me. |
+| ஆமாங்க (yes) | 8/10 | Ah, maanga. / Almanga. |
+| **வேண்டாம் (no)** | **5/10** | Benam. / Fridge. / Want not. / WANT. / Washing machine. |
+
+None was taken as the opposite answer. A miss makes the agent ask again.
+
+| A sound that is no answer | Taken as a yes |
+|---|---|
+| **"Huh?"** | **4/10**, written as "Ha." |
+| **"Hah?"** | **5/10**, written as "हाँ।" |
+| "Ah." | 1/10 |
+| "हम्म" | 0/10 |
+| "ஆ?" | 0/10 |
+
+So by voice, a puzzled "Huh?" right after "Do you want to cancel?" can cancel the visit. A full sentence such as "हाँ? क्या
+बोला?" is safe.
+
 ## Run 1 (28 Dec 2026, 15:30 IST)
 
 Listening: saaras:v4. Speaking: bulbul:v3, customer's voice priya. AI: sarvam-105b.
