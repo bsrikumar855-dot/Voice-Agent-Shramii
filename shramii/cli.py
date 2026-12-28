@@ -192,7 +192,8 @@ def main(argv: list[str] | None = None) -> int:
     edge_cmd = commands.add_parser("edge-eval", help="live edge cases, saved in docs/edge_cases_raw.json")
     edge_cmd.add_argument("label", help="a name for this run, such as before or after")
     commands.add_parser("traces", help="two LangSmith traces: a live V07 call and a labelled timeout")
-    commands.add_parser("voice-check", help="speak each line of data/voice_lines.json and hear it, added to docs/voice_results.md")
+    voice_cmd = commands.add_parser("voice-check", help="speak each line of data/voice_lines.json and hear it, added to docs/voice_results.md")
+    voice_cmd.add_argument("--cancel", action="store_true", help="only the answers to the cancel question, ten voices each, on the real dashboard")
     commands.add_parser("evaluate", help="scenarios scripted, then live 3 times, added to docs/results_raw.md")
     commands.add_parser("extract-eval", help="live extraction samples, added to docs/extraction_results.md")
     args = parser.parse_args(argv)
@@ -226,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "voice-check":
             from shramii import voice_check
 
-            return voice_check.run()
+            return voice_check.after_the_cancel_question() if args.cancel else voice_check.run()
         if args.command in ("faq-eval", "extract-eval", "evaluate", "traces", "edge-eval"):
             from shramii import evaluate
 

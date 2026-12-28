@@ -308,3 +308,42 @@ def test_a_reply_that_was_interrupted_is_spoken_when_the_page_is_drawn_again(app
     page = page.run()
     assert stand_in.trouble == [] and players(page)[0].proto.autoplay
     assert not any(c.value == voice_desk.NOT_SPOKEN for c in page.caption)
+
+
+# A spoken "Huh?" can be written down as "हाँ", so by voice a bare yes never cancels
+
+@pytest.mark.parametrize("yes,language,asked", [
+    ("Ha.", "hi-IN", "कैंसिल"), ("हाँ", "hi-IN", "कैंसिल"), ("ஆமாங்க.", "ta-IN", "கேன்சல்"), ("Yes.", "en-IN", "cancel")])
+def test_a_spoken_yes_alone_does_not_cancel(app, sarvam, yes, language, asked):
+    start = {"hi-IN": "मुझे विज़िट कैंसिल करनी है।", "ta-IN": "எனக்கு விசிட் கேன்சல் பண்ணணும்.", "en-IN": "I want to cancel my visit."}[language]
+    word = {"hi-IN": "कैंसिल।", "ta-IN": "கேன்சல்.", "en-IN": "Cancel."}[language]
+    code = language[:2]
+    page = app(said("cancel", language=code), said("cancel", language=code))
+    stand_in = sarvam((start, language), (yes, language), (word, language))
+    page.session_state["voice"] = True
+    page = record(call(page, "V04"))
+    turns = rows("SELECT count(*) AS n FROM call_responses")[0]["n"]
+    page = record(page)
+    assert where("V04") == ("booked", "Asha", "11:00") and tickets("V04") == []
+    assert rows("SELECT count(*) AS n FROM call_responses")[0]["n"] == turns  # no turn was used
+    assert asked in page.session_state["voice_note"] and asked in stand_in.said[-1][0]
+    record(page)
+    assert where("V04")[0] == "cancelled"
+
+
+def test_a_typed_yes_still_cancels(app, sarvam):
+    page = app(said("cancel"), said("confirm"))
+    sarvam()
+    page.session_state["voice"] = True
+    from test_app import say
+    page = say(call(page, "V04"), "I want to cancel my visit")
+    say(page, "haan")
+    assert where("V04")[0] == "cancelled"
+
+
+@pytest.mark.parametrize("pending,check,careful", [
+    ("check", {"change": "cancel"}, True), ("check", {"change": "release"}, True), ("release", None, True),
+    ("check", {"change": "time"}, False), ("check", {"change": "keep"}, False), ("time_choice", None, False), ("landmark", None, False)])
+def test_only_questions_that_can_cancel_need_the_word(pending, check, careful):
+    assert voice.needs_the_word("हाँ", pending, check) is careful
+    assert not voice.needs_the_word("हाँ, कैंसिल कर दो।", pending, check) and not voice.needs_the_word("नहीं।", pending, check)

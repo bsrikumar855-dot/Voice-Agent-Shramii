@@ -6,6 +6,7 @@ accents will do worse. Every run is kept below. The code changed between them:
 - After run 1: a short "हाँ" came back in Odia. We listened again and told Sarvam the call's language.
 - After run 2: that was undone. It also turned "Ah" and "Huh?" into "हाँ", which could cancel a visit. A language we do not
   speak now counts as not heard, and the customer is asked to repeat.
+- After run 3: by voice, a bare yes no longer cancels. The agent asks for the word "cancel", without using a turn.
 
 ## Short answers, ten voices each (final code)
 
@@ -28,8 +29,8 @@ None was taken as the opposite answer. A miss makes the agent ask again.
 | "हम्म" | 0/10 |
 | "ஆ?" | 0/10 |
 
-So by voice, a puzzled "Huh?" right after "Do you want to cancel?" can cancel the visit. A full sentence such as "हाँ? क्या
-बोला?" is safe.
+That is why a spoken yes alone no longer cancels. Run 4 tested it through the whole voice path: 0 of 20 puzzled sounds
+cancelled the visit.
 
 ## Run 1 (28 Dec 2026, 15:30 IST)
 
@@ -144,3 +145,23 @@ Listening: saaras:v4. Speaking: bulbul:v3, customer's voice priya. AI: sarvam-10
 | pass | Tamil | opt-out (must) | எனக்கு திரும்ப கால் பண்ணாதீங்க | எனக்கு திரும்ப கால் பண்ணாதீங்க. | rules: yes, AI: yes | 1.1 | 0.7 |
 
 A * means that Sarvam wrote it with other letters than our line.
+
+## Run 4 (28 Dec 2026, 19:48 IST)
+
+The agent had just asked "Do you want to cancel?". Ten voices each.
+
+**A puzzled sound, through the whole voice path:** the real dashboard, microphone, Sarvam, rules and AI, in a Hindi call
+with V04.
+
+| Said | Cancelled | Asked for the word, no turn used | On hold for a person | Still booked | Written as |
+|---|---|---|---|---|---|
+| Huh? | **0/10** | 5 | 2 | 8 | Huh? x5, हाँ। x4, Haan. x1 |
+| Hah? | **0/10** | 5 | 2 | 8 | हाँ। x4, (not heard) x3, Huh? x2, Haan. x1 |
+
+**The word itself:** spoken, written down by Sarvam and read by the rules.
+
+| Said | Understood as cancel | Written as |
+|---|---|---|
+| Cancel | **10/10** | Cancel. x10 |
+| कैंसिल | **10/10** | Cancel. x10 |
+| கேன்சல் | **9/10** | Cancel. x9, Cancer. x1 |

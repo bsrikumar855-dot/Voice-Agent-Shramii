@@ -3,6 +3,7 @@
 import json
 import re
 import time
+from collections import Counter
 
 from shramii import config, extraction, guardrails, llm, replies, voice, words
 from shramii.evaluate import DOCS, _append_run, _cell
@@ -12,6 +13,10 @@ MUST_PASS = ("danger", "opt-out", "yes", "no", "what?")
 # What the agent had just said, so that the AI reads each line in its place
 ASKED = {"details": ["ask_details"], "landmark": ["ask_landmark_and_time"], "time": ["offer_time"], "cancel": ["anything_else"],
          "yes": ["check_cancel"], "no": ["check_cancel"], "what?": ["check_cancel"]}
+VOICES = ("rahul", "kavitha", "vijay", "neha", "ratan", "shreya", "gokul", "ishita", "mani", "simran")
+CANCEL_WORDS = (("Cancel", "en"), ("कैंसिल", "hi"), ("கேன்சல்", "ta"))
+NOT_AN_ANSWER = (("Huh?", "en", "hi"), ("Hah?", "en", "hi"))  # said, its language, the call's language
+ASKS_TO_CANCEL = {"en": "I want to cancel my visit", "hi": "मुझे विज़िट कैंसिल करनी है", "ta": "எனக்கு விசிட் கேன்சல் பண்ணணும்"}
 ENDINGS = {"en": "English", "hi": "Hindi", "ta": "Tamil"}
 
 
@@ -88,3 +93,79 @@ def run() -> int:
     number = _append_run(DOCS / "voice_results.md", "Voice check (live)", body)
     print("\n".join(body), f"\nwritten as run {number} in docs/voice_results.md")
     return 0 if passed == len(rows) else 1
+
+
+def _one_answer(sound: bytes, language: str) -> dict:
+    """A fresh day on the real dashboard: V04 asks to cancel, then this recording goes in through the microphone."""
+    from streamlit.testing.v1 import AppTest
+
+    from shramii import runner, seed, store
+
+    seed.seed()
+    page = AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=90).run()
+    page.toggle(key="voice").set_value(True)
+    page.selectbox(key="language").select(language)
+    page.selectbox(key="visit").select("V04").run()
+    next(b for b in page.button if b.label == "Start call").click().run()
+    page.text_input[0].input(ASKS_TO_CANCEL[language])
+    next(b for b in page.button if b.label == "Send").click().run()
+    with store.connect() as conn:
+        asked = runner.snapshot_visit(store.BookingStore(conn), "V04")["status"]
+        before = conn.execute("SELECT count(*) AS n FROM call_responses").fetchone()["n"]
+    pending = _open_question(page)
+    if asked != "booked" or pending != "check":
+        raise RuntimeError(f"the cancel question was not asked: {asked}, {pending}")
+    page.audio_input[0].set_value(("speech.wav", sound, "audio/wav")).run()
+    if page.exception:
+        raise RuntimeError(page.exception[0].value)
+    with store.connect() as conn:
+        status = runner.snapshot_visit(store.BookingStore(conn), "V04")["status"]
+        turns = conn.execute("SELECT value FROM call_responses ORDER BY received_at, event_id").fetchall()[before:]
+    note = next((w.value for w in page.warning), "")
+    heard = turns[0]["value"] if turns else note.split(". ")[0].removeprefix("Heard: ") if note.startswith("Heard: ") else ""
+    return {"status": status, "heard": heard, "asked_again": note.startswith("Heard: "), "used_a_turn": bool(turns)}
+
+
+def _open_question(page) -> str | None:
+    from shramii import views
+
+    return views.conversation(page.session_state["call"]["thread_id"])[-1]["outcome"]["pending"]
+
+
+def _written(texts: list[str]) -> str:
+    return ", ".join(f"{_cell(text or '(not heard)')} x{n}" for text, n in Counter(texts).most_common())
+
+
+def after_the_cancel_question() -> int:
+    """Ten voices each. The words must be understood, and a puzzled sound must never cancel."""
+    config.require("SARVAM_API_KEY")
+    config.NAMESPACE = "shramii_eval_voice"
+    body = ["The agent had just asked \"Do you want to cancel?\". Ten voices each.", "",
+            "**A puzzled sound, through the whole voice path:** the real dashboard, microphone, Sarvam, rules and AI, in a Hindi call",
+            "with V04.", "", "| Said | Cancelled | Asked for the word, no turn used | On hold for a person | Still booked | Written as |",
+            "|---|---|---|---|---|---|"]
+    never, failed = 0, 0
+    for said, spoken_in, language in NOT_AN_ANSWER:
+        results = []
+        for speaker in VOICES:
+            try:
+                results.append(_one_answer(voice.speak(said, spoken_in, speaker), language))
+            except Exception as error:
+                failed += 1
+                print(f"ERROR {said} {speaker}: {type(error).__name__}", flush=True)
+        ended = Counter(r["status"] for r in results)
+        never += ended["cancelled"]
+        body.append(f"| {said} | **{ended['cancelled']}/{len(results)}** | {sum(r['asked_again'] for r in results)} | {ended['held']} | "
+                    f"{ended['booked']} | {_written([r['heard'] for r in results])} |")
+        print(body[-1], flush=True)
+    body += ["", "**The word itself:** spoken, written down by Sarvam and read by the rules.", "",
+             "| Said | Understood as cancel | Written as |", "|---|---|---|"]
+    for said, language in CANCEL_WORDS:
+        heard = [voice.listen(voice.speak(said, language, speaker)) for speaker in VOICES]
+        body.append(f"| {said} | **{sum(words.is_only_cancel(text) for text in heard)}/{len(heard)}** | {_written(heard)} |")
+        print(body[-1], flush=True)
+    if failed:
+        body += ["", f"{failed} answers could not be measured."]
+    number = _append_run(DOCS / "voice_results.md", "Voice check (live)", body)
+    print(f"written as run {number} in docs/voice_results.md")
+    return 1 if never or failed else 0

@@ -66,7 +66,11 @@ def microphone(thread_id: str, event_id: str, last: dict, send):
         except Exception as error:  # shown to the person as a note; no turn is used
             log.warning("listening failed: %s", type(error).__name__)
             note = NOT_LISTENED
-    if heard:
+    if heard and voice.needs_the_word(heard, last.get("pending"), last.get("check")):
+        language = voice.reply_parts(last)[-1][1]
+        st.session_state["voice_note"] = f"Heard: {heard}. {voice.SAY_CANCEL[language]}"
+        will_say(lambda: [(voice.SAY_CANCEL[language], language)])  # no turn is used and nothing is saved
+    elif heard:
         kind, value = voice.as_typed(heard, last.get("pending", "menu"), last.get("check"))
         st.caption(f"Heard: {heard}")
         with st.spinner("The agent is answering"):

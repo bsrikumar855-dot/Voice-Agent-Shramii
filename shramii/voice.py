@@ -8,7 +8,7 @@ import math
 import re
 import wave
 
-from shramii import config, rag, replies
+from shramii import config, rag, replies, words
 from shramii.decision import asks_time
 
 LISTEN_MODEL, SPEAK_MODEL = "saaras:v4", "bulbul:v3"
@@ -92,6 +92,22 @@ def as_typed(heard: str, pending: str | None, check: dict | None) -> tuple[str, 
     if re.fullmatch(r"[0-9]", bare):
         return "text", bare if asks_time(pending, check) else f"{bare}."
     return "text", heard
+
+
+SAY_CANCEL = {
+    "en": "To be sure, please say the word cancel, or say no to keep your visit.",
+    "hi": "पक्का करने के लिए 'कैंसिल' बोलिए, या विज़िट रखने के लिए 'नहीं' बोलिए।",
+    "ta": "உறுதி பண்ணிக்க 'கேன்சல்'னு சொல்லுங்க, இல்ல விசிட் வேணும்னா 'வேண்டாம்'னு சொல்லுங்க.",
+}
+
+
+def needs_the_word(heard: str, pending: str | None, check: dict | None) -> bool:
+    """A bare yes is not enough to cancel by voice: Sarvam wrote a spoken "Huh?" as "हाँ" about 4 times in 10.
+
+    This can only make the agent more careful. It never lets anything through that typed text would not.
+    """
+    may_cancel = pending == "release" or (pending == "check" and (check or {}).get("change") in ("cancel", "release"))
+    return may_cancel and words.is_only_yes(heard) and not words.is_only_cancel(heard)
 
 
 # Speaking

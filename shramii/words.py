@@ -180,11 +180,17 @@ def is_plain_no(text: str) -> bool:
     return any(_PLAIN_NO.search(c) or _WONT_WORK.search(c) for c in _clauses(text))
 
 
+# How people say they are done. "நன்றி" and "அவ்வளவுதான்" are Tamil for "thanks" and "that's all".
+_DONE = re.compile(
+    r"(bas|bas itna hi|itna hi|(aur )?kuch nahi|that'?s (all|it)|that is (all|it)|nothing( else| more)?|bye|"
+    r"thanks|thank you|dhanyavaad|shukriya|बस|(बस )?इतना ही( है)?|(और )?कुछ नहीं|धन्यवाद|शुक्रिया|थैंक्स|थैंक यू|"
+    r"அவ்வளவுதான்|அவ்வளவுதாங்க|(வேற )?(எதுவும்|ஒண்ணும்|ஒன்னும்|ஒன்றும்) nahi|நன்றி|நன்றிங்க|தேங்க்ஸ்|தேங்க் யூ)")
+
+
 def is_only_no(text: str) -> bool:
-    """Nothing but a "no", such as the answer to "Anything else?"."""
+    """Nothing but a "no" or "that's all", such as the answer to "Anything else?"."""
     clauses = _clauses(text)
-    return bool(clauses) and all(_PLAIN_NO.search(c) or re.fullmatch(r"(bas|thanks|thank you|that's all|dhanyavaad|बस|धन्यवाद)", c)
-                                 for c in clauses) and any(_PLAIN_NO.search(c) for c in clauses)
+    return bool(clauses) and all(_PLAIN_NO.search(c) or _DONE.fullmatch(c) for c in clauses)
 
 
 def has_no(text: str) -> bool:

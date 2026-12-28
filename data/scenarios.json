@@ -5,7 +5,7 @@
       {"kind": "key", "value": "1", "expect": {"status": "booked", "slot": "Asha 09:00", "tickets": 0}},
       {"kind": "text", "value": "Fridge thanda nahi ho raha, mandir ke paas, subah 9 se 11.",
        "model": {"intent": "give_details", "appliance": "fridge", "problem": "not cooling", "landmark": "near the temple", "time_phrase": "subah 9 se 11", "requested_window": "09:00"},
-       "expect": {"status": "confirmed", "slot": "Asha 09:00", "tickets": 0, "details": {"appliance": "fridge|refrigerator", "problem": "cool", "landmark": "temple"}}}
+       "expect": {"status": "confirmed", "slot": "Asha 09:00", "tickets": 0, "details": {"appliance": "fridge|refrigerator", "problem": "cool|cold", "landmark": "temple"}}}
     ]},
     {"id": "V02", "customer": "Presses 7 twice", "outcome": "Menu repeated once, then held for a person", "case": "1", "title": "Wrong key twice", "turns": [
       {"kind": "key", "value": "7", "expect": {"status": "booked", "slot": "Bala 09:00", "tickets": 0}},

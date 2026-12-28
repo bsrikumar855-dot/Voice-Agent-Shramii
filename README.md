@@ -137,7 +137,8 @@ It follows the customer into Hindi, Hinglish or Tamil. There is no language key,
 
 The words you said appear in the conversation and take the same path as typed text, so the voice never decides a booking.
 Typing and the key buttons work as before. Voice needs a Sarvam key; without one, or if it fails, the call goes on in text.
-Recordings are sent to Sarvam to be written down, and are never saved here. A reply takes about 6 to 12 seconds.
+Recordings are sent to Sarvam to be written down, and are never saved here. To cancel by voice, say the word "cancel": a yes
+alone is not enough.
 
 ## The eight cases
 
@@ -245,15 +246,18 @@ For the other commands, run `.\.venv\Scripts\python.exe -m shramii.cli --help`.
   "I will not be home", so the FAQ was never searched.
 - **Two questions at once.** The FAQ search gives one answer or none, so "What is the fee, and do you take
   UPI?" goes to a person even though both answers are stored.
-- **A spoken "Huh?" can count as a yes.** Sarvam wrote it as "Ha" or "हाँ" about 4 times in 10. Right after "Do you want to
-  cancel?", that cancels the visit. Typed text is not affected.
+- **A spoken "Huh?" can be written as "हाँ".** Sarvam did it about 4 times in 10. So by voice a yes alone never cancels:
+  the agent asks for the word "cancel" (0 of 20 puzzled sounds cancelled a visit). When "Huh?" is heard correctly, the
+  visit can go on hold for a person (4 of the 20). After key 2, silence or a yes still cancels, because the customer pressed the key.
 - **Short Tamil answers by voice.** "வேண்டாம்" (no) was understood 5 times in 10. A miss is never taken as a yes, so the
   agent asks again.
+- **Voice is slow.** You wait about 6 to 12 seconds for each reply.
 - **Voice is a demo, not a phone line.** You take turns, it cannot be interrupted, and noise or a strong accent will cause
   mistakes. We measured it with clean computer voices, not real people.
 - **Languages.** English, Hindi, Hinglish and Tamil. Tamil is read only in Tamil script, not in English letters.
 - **Extra questions.** The agent sometimes asks "yes or no?" when a person would have understood.
 - **Safety rules are cautious.** Some harmless sentences will be marked urgent.
+- **"What did you say?" sometimes opens a ticket.** The AI can read it as a real question. The visit is not affected.
 - **The AI is not fully repeatable.** The same sentence can be read differently on another day.
 - **The backup FAQ model** has only been tested with stand-ins, because Sarvam's never failed.
 - **The demo is for one day.** After midnight the agent refuses to call until you reset the demo day.
