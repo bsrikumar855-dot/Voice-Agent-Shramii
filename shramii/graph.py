@@ -29,6 +29,8 @@ class CallState(TypedDict, total=False):
     counts: dict              # what has already been asked once
     event: dict               # {event_id, kind, value}
     flags: dict
+    small_talk: str | None    # "hello", or the language that this reply asks for
+    asked_language: bool      # the customer asked for the language, so a reply in English letters does not change it
     reply: dict | None        # the validated CustomerReply for this turn
     details: dict
     time: dict                # requested_window, time_phrase, other_day across turns
@@ -48,7 +50,7 @@ def build_graph(store, model, mongo_db, checkpointer, faq):
         slot = current_slot(state["visit_id"], store.slots(visit["service_date"]))
         language = words.reply_language("", None, visit["language"])
         return {"say": replies.opening(slot and slot["window_start"], language), "pending": "menu",
-                "turn": 0, "time": {}, "check": None,
+                "turn": 0, "time": {}, "check": None, "small_talk": None, "asked_language": False,
                 "details": {k: visit[k] for k in ("appliance", "problem", "landmark") if visit[k]}, "counts": {},
                 "offered": [], "language": language, "address_on_file": bool(visit["address"])}
 
@@ -58,11 +60,19 @@ def build_graph(store, model, mongo_db, checkpointer, faq):
 
     def check_flags(state: CallState):
         event = state["event"]
-        update = {"flags": {}, "reply": None, "faq": {}}
+        update = {"flags": {}, "reply": None, "faq": {}, "small_talk": None}
         if event["kind"] == "text":
             update["flags"] = {**guardrails.check(event["value"]),
                                "refrigerant": guardrails.is_refrigerant(event["value"])}
             update["language"] = words.reply_language(event["value"], None, state["language"])
+            if not (update["flags"]["urgent"] or update["flags"]["opt_out"]):
+                language = words.asks_for_language(event["value"])
+                on_file = state["pending"] == "menu" and state["details"]  # a promoted visit gets its own yes/no question
+                if language:
+                    update.update(small_talk=language, asked_language=True,
+                                  language=words.reply_language(event["value"], None, language) if language == "hi" else language)
+                elif words.is_hello(event["value"]) and not state["counts"].get("hello") and not on_file:
+                    update["small_talk"] = "hello"
         return update
 
     def detail_agent(state: CallState):
@@ -79,7 +89,7 @@ def build_graph(store, model, mongo_db, checkpointer, faq):
         ).model_dump()
         details, time = merge_reply(state["details"], state["time"], reply, said, state.get("offered") or [],
                                     slot and slot["window_start"], asked_time)
-        language = words.reply_language(said, reply["language"], state["language"])
+        language = words.reply_language(said, None if state.get("asked_language") else reply["language"], state["language"])
         update = {"reply": reply, "details": details, "time": time, "language": language}
         if reply["question"]:
             try:
@@ -134,8 +144,8 @@ def build_graph(store, model, mongo_db, checkpointer, faq):
 
     def after_flags(state: CallState):
         flags = state["flags"]
-        if flags.get("urgent") or flags.get("opt_out") or state["event"]["kind"] != "text":
-            return "decision_agent"  # keys, silence and rule matches never reach the model
+        if flags.get("urgent") or flags.get("opt_out") or state["event"]["kind"] != "text" or state.get("small_talk"):
+            return "decision_agent"  # keys, silence, rule matches and small talk never reach the model
         return "detail_agent"
 
     def after_commit(state: CallState):

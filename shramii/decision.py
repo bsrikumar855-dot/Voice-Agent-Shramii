@@ -106,6 +106,9 @@ def asks_time(pending: str | None, check: dict | None) -> bool:
     return pending == "time_choice" or (pending == "check" and (check or {}).get("change") in ("time", "keep"))
 
 
+LANGUAGE_NAMES = {"en": "English", "hi": "Hindi", "ta": "Tamil"}
+
+
 class _Turn:
     """One customer turn: the inputs and small helpers for building the decision."""
 
@@ -193,6 +196,18 @@ class _Turn:
                   "check": self.check.get("say")}[self.pending]
         return self.make("answer_and_resume", "asked a question; the pending step is unchanged.",
                          pending=self.pending, offered=self.offered, say=[prompt], check=self.check or None)
+
+    def small_talk(self, asked: str) -> Decision:
+        """A greeting or a request for a language: the open question again, and nothing else changes."""
+        decision = self.keep_asking()
+        decision.action, decision.reason_code = "repeat_question", asked
+        if asked == "hello":
+            self.first_time("hello")  # the second one is handled like any other reply
+            decision.reason = f"{self.visit_id} said hello; the open question is repeated."
+        else:
+            decision.reason = f"{self.visit_id} asked to speak {LANGUAGE_NAMES[asked]}; the open question is repeated."
+            decision.say = ["greeting" if self.pending == "menu" else "language_ok", *decision.say]
+        return decision
 
     def offer_openings(self) -> Decision:
         openings = [self.current, *[w for w in self.open if w != self.current]]
@@ -537,6 +552,9 @@ def decide(state: dict, slots: list[dict]) -> Decision:
         return _silence(t)
     if t.kind == "key":
         return _limit_turns(t, _keypress(t))
+
+    if state.get("small_talk"):
+        return _limit_turns(t, t.small_talk(state["small_talk"]))
 
     # (c) the booking change, then (b) the question is added in front of the reply
     decision = _text(t)

@@ -126,7 +126,7 @@ customer might say.
 | Agent | Done! Your visit is confirmed for tomorrow, 9 to 11 AM. Anything else? |
 
 A call from the dashboard starts in English, unless you choose Hindi, Tamil or "As saved" beside **Start call**. It then follows
-the customer into Hindi, Hinglish or Tamil. There is no language key, because 1 must mean "confirm".
+the customer into Hindi, Hinglish or Tamil. "Speak in Tamil" also works, and stays until the customer changes it again. There is no language key, because 1 must mean "confirm".
 
 ### Speaking instead of typing
 
@@ -224,7 +224,7 @@ Sarvam may refuse some requests. Put `.\.venv\Scripts\python.exe -m` in front:
 | `shramii.cli faq-eval` | 24 FAQ questions. `--in-call` asks them the way a caller would; `--holdout` uses 12 more that were never used for tuning | [faq_results.md](docs/faq_results.md) |
 | `shramii.cli extract-eval` | 15 sentences, scored field by field | [extraction_results.md](docs/extraction_results.md) |
 
-`shramii.cli edge-eval <label>` runs the 28 extra situations in [docs/edge_cases.md](docs/edge_cases.md), and
+`shramii.cli edge-eval <label>` runs the 30 extra situations in [docs/edge_cases.md](docs/edge_cases.md), and
 `shramii.cli voice-check` speaks 25 lines in three languages and checks what was heard ([voice_results.md](docs/voice_results.md)).
 
 The FAQ questions and the 15 sentences were committed before the search code, in commit `609a52b`, and
@@ -258,8 +258,8 @@ For the other commands, run `.\.venv\Scripts\python.exe -m shramii.cli --help`.
 - **Languages.** English, Hindi, Hinglish and Tamil. Tamil is read only in Tamil script, not in English letters.
 - **Extra questions.** The agent sometimes asks "yes or no?" when a person would have understood.
 - **Safety rules are cautious.** Some harmless sentences will be marked urgent.
-- **"Speak in Tamil" is not understood.** The agent follows the language that is spoken, not a request to change it. Choose
-  the language before the call, or just start speaking it.
+- **Asking for a language must be the whole reply.** "Speak in Tamil" works; "My fridge is broken, speak in Tamil" is read as
+  the fridge problem only, because a sentence that merely mentions a language must not change it.
 - **"What did you say?" sometimes opens a ticket.** The AI can read it as a real question. The visit is not affected.
 - **The AI is not fully repeatable.** The same sentence can be read differently on another day.
 - **The backup FAQ model** has only been tested with stand-ins, because Sarvam's never failed.

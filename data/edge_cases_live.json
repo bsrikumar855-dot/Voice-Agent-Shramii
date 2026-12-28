@@ -811,6 +811,118 @@
      }
     }
    ]
+  },
+  {
+   "name": "L29",
+   "id": "V01",
+   "title": "Asks for Tamil, says hello, then confirms",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "Speak in tamil",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0,
+      "says": "வணக்கம்!"
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Hello",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0,
+      "says": "எந்த மெஷின்ல"
+     }
+    },
+    {
+     "kind": "text",
+     "value": "ஃப்ரிட்ஜ்ல கூலிங் இல்ல.",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0,
+      "says": "அடையாளம்"
+     }
+    },
+    {
+     "kind": "text",
+     "value": "கோயில் பக்கத்துல, அந்த நேரம் சரி.",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Asha 09:00",
+      "tickets": 0,
+      "says": "உறுதி"
+     }
+    }
+   ]
+  },
+  {
+   "name": "L30",
+   "id": "V02",
+   "title": "Asks for Hindi in the middle of the call",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 09:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Hindi mein baat karo",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 09:00",
+      "tickets": 0,
+      "says": "Kaunsi machine"
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Hello",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 09:00",
+      "tickets": 0,
+      "says": "Kaunsi machine"
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Fridge thanda nahi ho raha",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 09:00",
+      "tickets": 0,
+      "says": "landmark"
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Mandir ke paas, woh time theek hai",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 09:00",
+      "tickets": 0,
+      "says": "confirm hai"
+     }
+    }
+   ]
   }
  ]
 }

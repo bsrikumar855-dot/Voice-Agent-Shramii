@@ -255,6 +255,40 @@ def declines_release(text: str) -> bool:
     return is_plain_no(text) or refuses_cancel(text) or wants_to_keep(text)
 
 
+def _plain_words(text: str) -> set[str]:
+    return set(re.split(r"[\s.,!?;:।\"“”]+", normalise(text))) - {""}
+
+
+# A request for a language is nothing but its name and words like these. "The technician should speak Tamil" is not one.
+_LANGUAGE_NAMES = {name: code for code, names in {
+    "en": "english angrezi angreji अंग्रेजी इंग्लिश இங்கிலீஷ் இங்கிலீஷ்ல ஆங்கிலம் ஆங்கிலத்துல ஆங்கிலத்தில்",
+    "hi": "hindi हिंदी हिन्दी ஹிந்தி ஹிந்தில ஹிந்தியில இந்தி இந்தியில இந்தியில்",
+    "ta": "tamil tamizh तमिल தமிழ் தமிழ்ல தமிழில் தமிழ்லயே"}.items() for name in normalise(names).split()}
+_ASKING = set(normalise("""
+    speak talk say reply continue switch change to in me with please can could you we i want like let us let's language only now
+    mein main me mujhse mujhe se baat karo kariye kijiye karein karna bolo boliye bolna sakte sakti ho hain hai kya aap ji chahiye
+    में मुझसे मुझे से बात करो करिए कीजिए करें करना बोलो बोलिए बोलना सकते सकती हैं है हो क्या आप जी चाहिए प्लीज कृपया
+    பேசுங்க பேசு பேசுங்கள் பேசலாம் பேசலாமா பேச பேசுவீங்களா முடியுமா என்கிட்ட நீங்க ப்ளீஸ் தயவுசெய்து
+""").split())
+_HELLO = set(normalise("hello helo hallo hi hey namaste namaskar vanakkam हैलो हेलो हलो नमस्ते नमस्कार வணக்கம் ஹலோ ஹாய்").split())
+_WITH_HELLO = set(normalise("ji sir madam there जी सर मैडम சார் மேடம்").split())
+
+
+def asks_for_language(text: str) -> str | None:
+    """"en", "hi" or "ta" when the reply is nothing but a request to speak it."""
+    said = _plain_words(text)
+    asked = {_LANGUAGE_NAMES[word] for word in said if word in _LANGUAGE_NAMES}
+    return asked.pop() if len(asked) == 1 and said <= _ASKING | _LANGUAGE_NAMES.keys() else None
+
+
+def is_hello(text: str) -> bool:
+    """A greeting and nothing else."""
+    said = _plain_words(text)
+    if said in ({"good", "morning"}, {"good", "afternoon"}, {"good", "evening"}):
+        return True
+    return bool(said & _HELLO) and said <= _HELLO | _WITH_HELLO
+
+
 def reply_language(text: str, model_language: str | None, current: str) -> str:
     """Devanagari is answered in Hindi and Tamil script in Tamil. Latin script never is."""
     if is_tamil(text):

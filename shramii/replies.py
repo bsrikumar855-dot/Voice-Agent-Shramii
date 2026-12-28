@@ -21,6 +21,10 @@ TEXT = {
         "en": "Hello! This is the automated assistant from Shramii call desk, about your repair visit tomorrow, {time}. You can talk to me in English, Hindi or Tamil.",
         "hinglish": "Namaste! Main Shramii call desk ka automated assistant bol raha hoon. Kal {time} aapki repair visit hai. Aap Hindi, English ya Tamil mein baat kar sakte hain.",
         "hi": "नमस्ते! मैं श्रमी कॉल डेस्क का ऑटोमेटेड असिस्टेंट बोल रहा हूँ। कल {time} आपकी रिपेयर विज़िट है। आप हिंदी, इंग्लिश या तमिल में बात कर सकते हैं।"},
+    "language_ok": {
+        "en": "Sure, we can speak in English.",
+        "hinglish": "Zaroor, hum Hindi mein baat kar sakte hain.",
+        "hi": "ज़रूर, हम हिंदी में बात कर सकते हैं।"},
     "ask_details": {
         "en": "Great, thank you. Which appliance is giving you trouble, and what is wrong with it?",
         "hinglish": "Bahut badhiya, dhanyavaad. Kaunsi machine mein dikkat hai, aur kya ho raha hai?",

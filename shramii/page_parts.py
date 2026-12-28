@@ -78,6 +78,8 @@ def understood(turn: dict) -> str:
         return facts(shown)
     if turn["outcome"]["action"] == "failed":
         return "<p>The AI could not read this reply, so a person will.</p>"
+    if turn["outcome"]["action"] == "repeat_question":
+        return "<p>Not needed: this was a greeting or a request for a language.</p>"
     if turn["kind"] == "text":
         return "<p>Not sent to the AI. The safety rules matched the customer's words first.</p>"
     return "<p>Not needed: this was a key press or silence.</p>"
