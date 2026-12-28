@@ -299,11 +299,12 @@ def _answer_check(t: _Turn) -> Decision:
         if words.refuses_cancel(said) or words.is_plain_no(said) or (
                 change == "release" and words.declines_release(said)):
             return t.kept() if change == "cancel" else t.keep_tomorrow()
-        if words.asks_to_cancel(said) or words.is_only_yes(said):
+        if words.is_only_cancel(said) or words.is_only_yes(said):
             return t.release() if change == "release" else t.cancel("the customer said yes when asked")
     elif words.is_only_yes(said):
         return t.with_window(t.check["window"] if change == "time" else t.current)
-    if words.is_clear_yes(said) and t.first_time("check_unclear"):  # "haan? kya bola?": say it once more
+    if (words.is_clear_yes(said) or words.names_cancel(said)) and t.first_time("check_unclear"):
+        # "haan? kya bola?" or "cancel matlab kya": ask once more
         return t.ask_again()
     return t.hold("unclear_check", "did not give a clear yes to a direct question.")
 
@@ -317,7 +318,7 @@ def _cancel_check(t: _Turn, new_time: bool) -> Decision | None:
     if objects and not wants_time:
         return t.kept()
     if not objects and not words.has_no(said) and not t.wanted and (
-            words.is_only_yes(said) or words.asks_to_cancel(said)):
+            words.is_only_yes(said) or words.is_only_cancel(said)):
         return t.cancel("pressed 2 and said yes")
     if wants_time:
         t.key, t.pending = "3", "details"
@@ -331,7 +332,7 @@ def _release(t: _Turn) -> Decision:
     said, intent = t.value, t.reply.get("intent")
     if words.declines_release(said):
         return t.ask_check("release") if intent == "cancel" else t.keep_tomorrow()
-    if (words.is_only_yes(said) or words.asks_to_cancel(said)) and not words.has_no(said):
+    if (words.is_only_yes(said) or words.is_only_cancel(said)) and not words.has_no(said):
         return t.ask_check("release") if intent == "confirm" else t.release()
     if t.first_time("release_unclear"):
         return t.ask_again()
@@ -374,11 +375,10 @@ def _text(t: _Turn) -> Decision:
         return t.make("call_ended", "had nothing more to say.", say=["goodbye"])
 
     # "Cancel it" cancels at once only as the answer to our own question, and only when the model
-    # and the words both say so. Otherwise one yes/no question comes first.
-    asked = words.asks_to_cancel(said)
-    if intent == "cancel" and asked and t.pending == "cancel_or_reschedule":
+    # and the words both say so and nothing else. Otherwise one yes/no question comes first.
+    if intent == "cancel" and words.is_only_cancel(said) and t.pending == "cancel_or_reschedule":
         return t.cancel("the customer said so")
-    if intent == "cancel" or asked:
+    if intent == "cancel" or words.asks_to_cancel(said):
         return t.ask_check("cancel")
 
     if reply.get("other_day"):

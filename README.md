@@ -196,7 +196,7 @@ Sarvam may refuse some requests. Put `.\.venv\Scripts\python.exe -m` in front:
 | `shramii.cli faq-eval` | 24 FAQ questions. `--in-call` asks them the way a caller would; `--holdout` uses 12 more that were never used for tuning | [faq_results.md](docs/faq_results.md) |
 | `shramii.cli extract-eval` | 15 sentences, scored field by field | [extraction_results.md](docs/extraction_results.md) |
 
-`shramii.cli edge-eval <label>` runs the 20 extra situations in [docs/edge_cases.md](docs/edge_cases.md).
+`shramii.cli edge-eval <label>` runs the 21 extra situations in [docs/edge_cases.md](docs/edge_cases.md).
 
 The FAQ questions and the 15 sentences were committed before the search code, in commit `609a52b`, and
 have not been edited since.

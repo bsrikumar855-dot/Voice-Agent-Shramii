@@ -6,20 +6,20 @@ case. Each run plays every case once with a scripted AI and three times with the
 
 <!-- summary: written by evaluate -->
 
-Latest: Run 9 (28 Dec 2026, 10:25 IST). 9 full runs so far, all kept in [results_raw.md](results_raw.md).
+Latest: Run 10 (28 Dec 2026, 10:36 IST). 10 full runs so far, all kept in [results_raw.md](results_raw.md).
 
 | Case | Customer | What should happen | Scripted | Live, latest | Live, all runs |
 |---|---|---|---|---|---|
-| 1 (V02) | Presses 7 twice | Menu repeated once, then held for a person | PASS | 3/3 | 27/27 |
-| 2 (V03) | Does not answer, twice | One retry, then held for a person | PASS | 3/3 | 27/27 |
-| 3 (V04) | Presses 1, then "I will not be home", then "Cancel it" | Slot kept until the clear cancel, then given to W01 | PASS | 3/3 | 27/27 |
-| 4 (V08) | Says "after lunch, maybe", then "2 baje" | Offered real times; confirmed only after a clear one | PASS | 3/3 | 27/27 |
-| 5 (V07) | Asks for 09:00, which is full, then accepts 16:00 | Moved only after a yes; W03 gets the old slot | PASS | 3/3 | 24/27 |
-| 6 (V06) | Reports a burning smell | Safety message, urgent ticket, held; the AI is not asked | PASS | 3/3 | 27/27 |
-| 7 (V05) | Asks "How much will the repair cost?" | Stays confirmed; no price invented; a person follows up | PASS | 3/3 | 27/27 |
-| 8 (V09) | Says "Do not call me again" | Opt-out saved; the next call is refused before dialling | PASS | 3/3 | 27/27 |
-| Normal (V01) | Presses 1 and describes the fault in Hinglish | Confirmed at 09:00 with the details saved | PASS | 3/3 | 27/27 |
-| Normal (V10) | Presses 2, then stays silent | Asked if it was a mistake, then cancelled | PASS | 3/3 | 27/27 |
+| 1 (V02) | Presses 7 twice | Menu repeated once, then held for a person | PASS | 3/3 | 30/30 |
+| 2 (V03) | Does not answer, twice | One retry, then held for a person | PASS | 3/3 | 30/30 |
+| 3 (V04) | Presses 1, then "I will not be home", then "Cancel it" | Slot kept until the clear cancel, then given to W01 | PASS | 3/3 | 30/30 |
+| 4 (V08) | Says "after lunch, maybe", then "2 baje" | Offered real times; confirmed only after a clear one | PASS | 3/3 | 30/30 |
+| 5 (V07) | Asks for 09:00, which is full, then accepts 16:00 | Moved only after a yes; W03 gets the old slot | PASS | 3/3 | 27/30 |
+| 6 (V06) | Reports a burning smell | Safety message, urgent ticket, held; the AI is not asked | PASS | 3/3 | 30/30 |
+| 7 (V05) | Asks "How much will the repair cost?" | Stays confirmed; no price invented; a person follows up | PASS | 3/3 | 30/30 |
+| 8 (V09) | Says "Do not call me again" | Opt-out saved; the next call is refused before dialling | PASS | 3/3 | 30/30 |
+| Normal (V01) | Presses 1 and describes the fault in Hinglish | Confirmed at 09:00 with the details saved | PASS | 3/3 | 30/30 |
+| Normal (V10) | Presses 2, then stays silent | Asked if it was a mistake, then cancelled | PASS | 3/3 | 30/30 |
 
 <!-- end of summary -->
 
@@ -42,12 +42,13 @@ The rows marked * came from single live calls, so they are not in the numbered r
 | A typed "2" after "14:00 or 16:00?" was read as "I will not be home" ([edge case L15](edge_cases.md)) | The AI is given "2 baje" when a time was just asked for |
 | A visit-fee question in the same sentence as the fault was sometimes not answered ([edge case L18](edge_cases.md)) | The FAQ search is told to ignore the fault, place and time |
 | "Haan? kya bola?" ("Yes? What did you say?") to "cancel? yes or no" cancelled the visit. An audit with random calls found it ([edge cases L19 and L20](edge_cases.md)) | A yes now counts only when the reply is nothing but a yes. Otherwise the question is repeated once |
+| "Haan cancel kya hota hai" ("Yes, what is cancel?") cancelled the visit, because the sentence has "cancel" in it ([edge case L21](edge_cases.md)) | A request to cancel now counts only when the reply is nothing but that request. Otherwise the agent asks once more |
 | * "Sounds good" to an offer put the visit on hold. The AI was right; our own check rejected it | The check was removed, because the word comparison already covers it |
 
 ## Beyond the eight cases
 
 Fourteen more situations, such as a wrong number, "call me later" and an explosion, went from 8/14 to 14/14.
-Six were added later, and all 20 pass on the final code.
+Seven were added later, and all 21 pass on the final code.
 [Before and after, side by side](edge_cases.md)
 
 ## The other two measurements

@@ -152,6 +152,12 @@ _YES_WORDS = set(normalise("""
     dhanyavaad kal ka ko slot visit
     हाँ हां जी ठीक सही है चलेगा कर दो दीजिए छोड़ छोड वह वो यह रख रखो रखिए बिल्कुल धन्यवाद कल का को
 """).split())
+# With "cancel", these also make a plain request: "main visit cancel karna chahta hoon".
+_REQUEST_WORDS = _YES_WORDS | set(normalise("""
+    i want to my the just mujhe main meri mera apni karna karni karwana dena chahta chahti hoon hun hu
+    मुझे मैं मेरी मेरा अपनी करना करनी करवाना देना चाहता चाहती हूँ हूं विज़िट
+""").split())
+_WORD = re.compile(r"[\w'\u0900-\u097f]+")
 _ANY_NO = re.compile(r"\b(nahi|nahin|mat|no|not|don'?t|never)\b|नहीं|मत")
 _CANCEL = r"(cancel\w*|कैंसल|कैन्सल|कैंसिल|रद्द)"
 _CANCEL_NO = re.compile(rf"{_CANCEL}\s+(\S+\s+){{0,4}}(mat|na|nahi|nahin|not|मत|न|ना|नहीं)(\s|$)"
@@ -187,7 +193,7 @@ def is_clear_yes(text: str) -> bool:
 def is_only_yes(text: str) -> bool:
     """A yes and nothing else. A yes word inside another sentence must not cancel a visit."""
     said = normalise(text)
-    return "?" not in said and is_clear_yes(text) and set(re.findall(r"[\w'\u0900-\u097f]+", said)) <= _YES_WORDS
+    return "?" not in said and is_clear_yes(text) and set(_WORD.findall(said)) <= _YES_WORDS
 
 
 def names_cancel(text: str) -> bool:
@@ -209,6 +215,13 @@ def asks_to_cancel(text: str) -> bool:
         return False
     return any(re.search(_CANCEL, c) and not c.endswith("?") and not re.search(r"\b(if|agar)\b|अगर", c)
                for c in re.findall(r"[^,.;!?।]+[,.;!?।]?", normalise(text)))
+
+
+def is_only_cancel(text: str) -> bool:
+    """A request to cancel and nothing else. "Haan cancel kya hota hai" asks about it and must not do it."""
+    said = normalise(text)
+    return "?" not in said and asks_to_cancel(text) and all(
+        word in _REQUEST_WORDS or re.fullmatch(_CANCEL, word) for word in _WORD.findall(said))
 
 
 def is_mistake(text: str) -> bool:

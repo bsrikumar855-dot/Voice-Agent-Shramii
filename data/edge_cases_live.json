@@ -497,6 +497,38 @@
      }
     }
    ]
+  },
+  {
+   "name": "L21",
+   "id": "V04",
+   "title": "Asks what cancelling means, then yes",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "Fridge pehle hi theek ho gaya, aane ki zaroorat nahi",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Haan cancel kya hota hai",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Haan",
+     "expect": {
+      "status": "cancelled"
+     }
+    }
+   ]
   }
  ]
 }

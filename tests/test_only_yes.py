@@ -80,3 +80,47 @@ def test_only_yes_accepts(text):
 @pytest.mark.parametrize("text", NOT_YES + ["nahi", "haan?", "", "please", "haan 4 baje"])
 def test_only_yes_rejects(text):
     assert not words.is_only_yes(text)
+
+
+# The same bug with the word "cancel": asking what it means cancelled the visit
+NOT_A_REQUEST = ["haan cancel kya hota hai", "cancel matlab kya", "what does cancel mean", "cancel ke baare mein batao",
+                 "cancel karne ka charge kitna hai", "haan cancel ek minute", "कैंसल का मतलब क्या है"]
+REQUEST = ["Cancel it", "cancel", "cancel kar do", "haan cancel kar dijiye", "visit cancel karna hai",
+           "main cancel karna chahta hoon", "yes I want to cancel", "please cancel my visit", "कैंसल कर दो"]
+
+
+def cancel_or_reschedule(*more):
+    call = Call("V04", said("not_available"), *more)
+    call.send("Actually, I will not be home")
+    assert call.last["outcome"]["action"] == "cancel_or_reschedule"
+    return call
+
+
+ALL_QUESTIONS = {**QUESTIONS, "cancel or reschedule": cancel_or_reschedule}
+
+
+@pytest.mark.parametrize("text", NOT_A_REQUEST)
+@pytest.mark.parametrize("question", ALL_QUESTIONS)
+def test_a_question_about_cancelling_is_asked_again(demo_day, question, text):
+    call = ALL_QUESTIONS[question](said("cancel"), said("cancel"))
+    call.send(text, kind="text")
+    assert where("V04") == ("booked", "Asha", "11:00") and tickets("V04") == []
+    assert call.last["call_open"]
+    call.send("haan", kind="text")
+    assert where("V04")[0] == "cancelled"
+
+
+@pytest.mark.parametrize("text", REQUEST)
+@pytest.mark.parametrize("question", ALL_QUESTIONS)
+def test_a_real_request_still_cancels_at_once(demo_day, question, text):
+    call = ALL_QUESTIONS[question](said("cancel"))
+    call.send(text, kind="text")
+    assert where("V04")[0] == "cancelled"
+
+
+def test_a_request_with_more_in_it_is_asked_once(demo_day):
+    call = cancel_or_reschedule(said("cancel"), said("cancel"))
+    call.send("cancel it, I am travelling")
+    assert where("V04")[0] == "booked" and call.last["outcome"]["action"] == "check"
+    call.send("yes")
+    assert where("V04")[0] == "cancelled"
