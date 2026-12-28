@@ -118,7 +118,8 @@ def test_no_test_sentence_is_in_a_prompt():
     sentences = [s["text"] for s in json.loads(_data("extraction_samples.json"))["samples"]]
     evaluation = json.loads(_data("faq_eval.json"))
     sentences += [q["question"] for q in evaluation["answerable"] + evaluation["unanswerable"]]
-    for scenario in json.loads(_data("scenarios.json"))["scenarios"]:
+    everything = json.loads(_data("scenarios.json"))["scenarios"] + json.loads(_data("edge_cases_live.json"))["scenarios"]
+    for scenario in everything:
         sentences += [t["value"] for t in scenario["turns"] if t["kind"] == "text"]
     assert [s for s in sentences if s in prompts] == []
 

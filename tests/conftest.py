@@ -65,6 +65,7 @@ def demo_day(monkeypatch):
             client.admin.command("ping")
     except Exception as error:
         pytest.skip(f"BLOCKED: databases are not reachable ({type(error).__name__})")
-    from shramii.seed import seed
+    from shramii import seed
 
-    return seed(SERVICE_DATE)
+    monkeypatch.setattr(seed, "tomorrow", lambda: SERVICE_DATE)  # the frozen day is always tomorrow
+    return seed.seed(SERVICE_DATE)

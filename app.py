@@ -63,6 +63,8 @@ def start_call(visit_id: str):
     call = attempt(runner.start_call, visit_id)
     if call and call["status"] in CALL_REFUSED:
         st.session_state["refused"] = CALL_REFUSED[call["status"]]
+        if call["status"] == "out_of_date":
+            st.session_state["asking"] = "reset"
         st.session_state.pop("call", None)
     elif call:
         st.session_state["call"] = call
@@ -148,7 +150,7 @@ def draw_understanding(turn: dict):
         st.write(faq["choice"] if faq["choice"] not in (None, "NONE") else "None. A person will follow up.")
         st.caption(faq["reason"])
     st.markdown("**Decision**")
-    st.write(outcome["reason"])
+    st.text(outcome["reason"])
     for ticket in outcome["tickets"]:
         blocking = "The visit waits for a person." if ticket["blocks_visit"] else "The visit is not blocked."
         st.write(f"Ticket opened ({ticket['priority']}). {blocking}")
@@ -232,7 +234,7 @@ def human_review():
     for ticket in queue:
         with st.container(border=True):
             st.markdown(f"**{'URGENT' if ticket['priority'] == 'urgent' else 'Normal'}: {ticket['visit_id']}**")
-            st.write(ticket["reason"])
+            st.text(ticket["reason"])
             st.caption("The visit is on hold until this is resolved." if ticket["blocks_visit"]
                        else "The visit is not blocked by this ticket.")
             if ticket["thread_id"]:

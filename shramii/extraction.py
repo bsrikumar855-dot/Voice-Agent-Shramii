@@ -28,15 +28,19 @@ unless the customer's words refer to it.
 - other_day: the customer's words for a day other than tomorrow, or null.
 - question: information the customer wants (price, fee, parts, payment, warranty), or null.
   Asking whether someone can come at a certain time or day is a booking request, not a question.
+  Asking the agent to repeat itself is not a question either: its intent is unclear.
 - intent: give_details when they describe the problem, place or time. reschedule when they ask to
   change the time or day. not_available when they will not be home. cancel when they ask to cancel.
-  Asking you not to cancel is confirm.
+  Asking you not to cancel is confirm. needs_person when they want a human, say the number or booking is
+  not theirs, or complain about the service. call_later when they cannot talk now and want another call;
+  that is about this phone call, while not_available is about being home for the visit.
   question only when the reply asks something and nothing else.
   Answering the agent: "no" to "say no if that's a mistake" is confirm (keep the visit). "yes" to
   "should I release the slot" is cancel, "no" is confirm. "no" or "nothing else" to "anything else"
   is confirm.
-- urgent: true for a burning smell, smoke, sparks, fire, electric shock, any smell of gas, or a leak
-  of cooking gas (LPG, cylinder, stove). An AC or fridge that has lost its cooling gas, with no smell,
+- urgent: true for anything that has hurt someone or could: danger to people, not only to the appliance.
+  Fire, smoke, a burning smell, sparks, electric shock, any smell of gas or a leak of cooking gas (LPG,
+  cylinder, stove) are examples, not the whole list. An AC or fridge that has lost its cooling gas, with no smell,
   is an ordinary repair: urgent is false.
 - opt_out: true only if they ask not to be called again.
 

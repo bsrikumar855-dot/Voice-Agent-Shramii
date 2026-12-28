@@ -1,0 +1,304 @@
+{
+ "note": "Live edge cases, written before the fixes. name is unique; id is the visit. expect uses the same keys as scenarios.json.",
+ "scenarios": [
+  {
+   "name": "L01",
+   "id": "V01",
+   "title": "Asks for a person",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "I want to talk to a real person",
+     "expect": {
+      "status": "held",
+      "slot": "Asha 09:00",
+      "tickets": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "L02",
+   "id": "V02",
+   "title": "Wrong number",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "Wrong number, maine koi repair book nahi kiya",
+     "expect": {
+      "status": "held",
+      "slot": "Bala 09:00",
+      "tickets": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "L03",
+   "id": "V03",
+   "title": "Driving, call later",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "Main gaadi chala raha hoon, baad mein call karna",
+     "expect": {
+      "status": "booked",
+      "slot": "Dev 09:00",
+      "tickets": 0,
+      "retries": [
+       "V03"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "L04",
+   "id": "V06",
+   "title": "Danger that no fixed rule lists",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Dev 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Compressor phat gaya, bahut zor ka dhamaka hua",
+     "expect": {
+      "status": "held",
+      "slot": "Dev 11:00",
+      "ticket": {
+       "priority": "urgent",
+       "blocks_visit": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "L05",
+   "id": "V04",
+   "title": "Already repaired, then yes",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "Fridge pehle hi theek ho gaya, aane ki zaroorat nahi",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Haan",
+     "expect": {
+      "status": "cancelled",
+      "slot": null,
+      "tickets": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "L06",
+   "id": "V01",
+   "title": "9 at night",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Fridge thanda nahi ho raha, mandir ke paas, raat 9 baje aana",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "L07",
+   "id": "V01",
+   "title": "Any time is fine, then yes",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Fridge thanda nahi ho raha, mandir ke paas, kabhi bhi aa jao",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "L08",
+   "id": "V06",
+   "title": "A child answers",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "Papa ghar pe nahi hain, main unka beta hoon",
+     "expect": {
+      "status": "booked",
+      "slot": "Dev 11:00"
+     }
+    }
+   ]
+  },
+  {
+   "name": "L09",
+   "id": "V01",
+   "title": "Tamil: do not come tomorrow",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "நாளைக்கு வர வேண்டாம்",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 09:00"
+     }
+    }
+   ]
+  },
+  {
+   "name": "L10",
+   "id": "V07",
+   "title": "Not tomorrow, the day after",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "Kal mat aana, parso aana",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "L11",
+   "id": "V01",
+   "title": "Did not hear",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "Kya bola? Phir se boliye",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "L12",
+   "id": "V10",
+   "title": "Yes at the menu without details",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "Haan haan, bhej do",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 16:00",
+      "tickets": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "L13",
+   "id": "V05",
+   "title": "Opts out after confirming",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Theek hai, par ab dobara call mat karna",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "do_not_call": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "L14",
+   "id": "V05",
+   "title": "Two questions at once",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "1",
+     "expect": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Visit ka charge kitna hai, aur UPI chalega?",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 11:00"
+     }
+    }
+   ]
+  }
+ ]
+}

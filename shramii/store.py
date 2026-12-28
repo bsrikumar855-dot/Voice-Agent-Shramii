@@ -70,11 +70,11 @@ class BookingStore:
         ).fetchall()
 
     def pending_retries(self) -> list[str]:
-        """V03's queued retry, worked out from call_responses alone."""
+        """Visits owed one more call: not answered, or "call me later". Worked out from call_responses."""
         rows = self.conn.execute(
             """SELECT r.visit_id FROM call_responses r
                JOIN visits v USING (visit_id) JOIN customers c USING (customer_id)
-               WHERE r.kind = 'no_answer' AND r.outcome->>'action' = 'retry'
+               WHERE r.outcome->>'action' = 'retry'
                  AND v.status = 'booked' AND NOT c.do_not_call
                  AND NOT EXISTS (SELECT 1 FROM call_responses later
                                  WHERE later.visit_id = r.visit_id AND later.attempt > r.attempt)

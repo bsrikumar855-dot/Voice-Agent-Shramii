@@ -154,7 +154,14 @@ class _Turn:
         self.counts[counter] = 1
         return True
 
+    def words(self) -> str:
+        """What the customer just said, short enough for a one-line reason."""
+        said = " ".join(self.value.split())
+        return f"“{said[:117] + '...' if len(said) > 120 else said}”"
+
     def hold(self, reason_code: str, reason: str, say: str = "hold") -> Decision:
+        if self.kind == "text":
+            reason = f"{reason} They said: {self.words()}"
         return self.make("hold", reason, reason_code=reason_code, change="hold", say=[say],
                          tickets=[ticket(reason_code, f"{self.visit_id} {reason}")], blocks_visit=True)
 
@@ -185,7 +192,9 @@ class _Turn:
         say = {"time": "check_time", "keep": "check_keep", "cancel": "check_cancel", "release": "ask_release"}[change]
         if not self.first_time("check"):
             return self.hold("unclear_check", "gave an answer that could not be confirmed.")
-        return self.make("check", f"the words do not clearly support this ({change}); ask yes or no.",
+        doubt = {"time": f"wants {window}", "keep": f"wants to keep {self.current}", "cancel": "wants to cancel",
+                 "release": "wants to give up tomorrow's slot"}[change]
+        return self.make("check", f"may not have meant it, so asked yes or no: {doubt}? They said: {self.words()}",
                          reason_code=f"check_{change}", pending="check", say=[say],
                          check={"change": change, "window": window, "say": say}, offered=self.offered)
 
@@ -232,18 +241,23 @@ class _Turn:
 
 def _safety(t: _Turn, urgent: bool, opt_out: bool, gas: bool) -> Decision:
     code = "urgent_opt_out" if urgent and opt_out else "urgent" if urgent else "opt_out"
-    why = {"urgent": "reported a safety hazard", "opt_out": "asked not to be called again",
-           "urgent_opt_out": "reported a safety hazard and asked not to be called again"}[code]
+    keep = opt_out and not urgent and t.status == "confirmed"  # they still want the visit, just no more calls
+    why = {"urgent": f"reported a danger: {t.words()}",
+           "opt_out": "asked not to be called again; " + ("the visit stays confirmed" if keep else
+                                                          "a person must decide about the visit"),
+           "urgent_opt_out": f"reported a danger and asked not to be called again: {t.words()}"}[code]
     say = (["urgent_gas" if gas else "urgent"] if urgent else []) + (["opt_out"] if opt_out else [])
     priority = "urgent" if urgent else "normal"
-    return t.make("hold", f"{why}.", reason_code=code, change="hold", say=say, do_not_call=opt_out,
-                  priority=priority, blocks_visit=True,
-                  tickets=[ticket(code, f"{t.visit_id} {why}.", priority=priority)])
+    return t.make("opt_out" if keep else "hold", f"{why}.", reason_code=code, change="none" if keep else "hold",
+                  say=say, do_not_call=opt_out, priority=priority, blocks_visit=not keep,
+                  tickets=[ticket(code, f"{t.visit_id} {why}.", blocks=not keep, priority=priority)])
 
 
 def _silence(t: _Turn) -> Decision:
     if t.pending == "cancel_check" and not t.counts.get("cancel_unclear"):
         return t.cancel("key 2 and no objection")
+    if t.turn == 1 and t.status == "confirmed":
+        return t.make("no_answer", "did not answer an extra call; the visit stays confirmed.")
     if t.turn == 1:  # the call was never answered
         if t.attempt == 1:
             return t.make("retry", "did not answer; call once more later.", reason_code="no_answer")
@@ -277,6 +291,8 @@ def _answer_check(t: _Turn) -> Decision:
     said, change = t.value, t.check.get("change")
     wanted = t.wanted - {words.UNKNOWN}
     t.counts.pop("check", None)
+    if words.UNKNOWN in t.wanted:  # "yes, at 9 at night" agrees to nothing we can do
+        return t.hold("outside_hours", "asked for a time outside working hours.")
     if len(wanted) == 1:
         return t.with_window(wanted.pop())
     if change in ("cancel", "release"):
@@ -329,6 +345,15 @@ def _text(t: _Turn) -> Decision:
     if intent == "not_available" or words.says_away(said):
         t.counts["away"] = 1
 
+    if intent == "needs_person":
+        return t.hold("needs_person", "needs a person.")
+    if intent == "call_later":
+        if t.status == "confirmed":
+            return t.make("call_ended", "wants to talk later; the visit stays confirmed.", say=["goodbye"])
+        if t.attempt == 1:
+            return t.make("retry", "asked to be called later; call once more.", reason_code="call_later",
+                          say=["call_later"])
+        return t.hold("call_later", "could not talk on the second call either.")
     if question_only:
         return t.keep_asking()
     if t.pending == "check":
@@ -404,16 +429,18 @@ def _schedule(t: _Turn, intent: str) -> Decision:
     if vague:
         if not t.first_time("time"):
             return t.hold("vague_time", f"gave no clear time (“{t.time['time_phrase']}”).")
-        return t.make("offer_times", "gave a vague time; offer real openings.", reason_code="vague_time",
+        return t.make("offer_times", f"gave no time we can use (“{t.time['time_phrase']}”); offered real openings.",
+                      reason_code="vague_time",
                       change=t.withdraw(), pending="time_choice", offered=keep_or_move,
                       say=["offer_keep_or_move" if len(keep_or_move) > 1 else "offer_keep_only"])
 
     if window and window != t.current and window not in t.open:
         if not t.first_time("time"):
             return t.hold("window_full", f"asked for {window}, which is full, and no other time was agreed.")
+        others = [w for w in t.open if w != t.current]
         return t.make("offer_times", f"asked for {window}, which is full.", reason_code="window_full",
-                      change=t.withdraw(), pending="time_choice", offered=t.open or [t.current],
-                      say=["window_full" if t.open else "window_full_none"], window=window)
+                      change=t.withdraw(), pending="time_choice", offered=others or [t.current],
+                      say=["window_full" if others else "window_full_none"], window=window)
 
     wants_another = not window and (t.key == "3" or intent == "reschedule")
     if not t.complete:
@@ -430,11 +457,14 @@ def _schedule(t: _Turn, intent: str) -> Decision:
                       change=t.withdraw(), pending="time_choice", offered=keep_or_move, say=["offer_time"])
 
     if window and window != t.current:
+        t.counts = {}  # settled: a later request may be asked about again
         return t.make("move", f"moves to {window}.", change="move", window=window,
                       pending="anything_else", say=["moved", "anything_else"])
     if not t.agreed:
         return t.ask_check("keep")
-    return t.make("confirm", f"confirmed at {t.current}: details are complete.", reason_code="details_complete",
+    t.counts = {}
+    known = ", ".join(t.details[k] for k in ("appliance", "problem", "landmark") if t.details.get(k))
+    return t.make("confirm", f"confirmed at {t.current}: {known}.", reason_code="details_complete",
                   change="confirm", pending="anything_else", say=["confirmed", "anything_else"])
 
 
@@ -471,11 +501,18 @@ def decide(state: dict, slots: list[dict]) -> Decision:
     # (c) the booking change, then (b) the question is added in front of the reply
     decision = _text(t)
     question, faq = reply.get("question"), state.get("faq") or {}
-    if question:
+    if question and reply.get("intent") != "needs_person":  # a person is taking over anyway
         if faq.get("answer"):
+            note = f"asked {t.words()}; answered from the FAQ ({(faq.get('evidence') or {}).get('choice')})"
             decision.say = ["faq_answer", *decision.say]
         else:
             code = "faq_failed" if faq.get("failed") else "faq_unknown"
-            decision.tickets = [*decision.tickets, ticket(code, f"{t.visit_id} asked: {question}", blocks=False)]
+            why = "the FAQ search failed" if faq.get("failed") else "the FAQ has no answer"
+            note = f"asked {t.words()}; {why}, so a person will follow up"
+            decision.tickets = [*decision.tickets, ticket(code, f"{t.visit_id} asked {t.words()}; {why}.", blocks=False)]
             decision.say = ["question_unknown", *decision.say]
+        if decision.action == "answer_and_resume":
+            decision.reason = f"{t.visit_id} {note}. The visit stays {t.status}."
+        else:
+            decision.reason += f" Also {note}."
     return _limit_turns(t, decision)

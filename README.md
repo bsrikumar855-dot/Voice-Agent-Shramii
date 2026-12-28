@@ -14,8 +14,13 @@ More pictures: [schedule](docs/screens/2-schedule.png), [human review](docs/scre
 
 ## Quick start
 
-You need Windows, Python 3.11 or 3.12, a [Sarvam](https://www.sarvam.ai) API key and a
-[LangSmith](https://smith.langchain.com) API key. Run everything in PowerShell from the project folder.
+You need Windows and Python 3.11 or 3.12. Run everything in PowerShell from the project folder.
+
+**No API keys?** You can still do steps 1, 3 and 4. These work without any key: `seed`, `day`, `schedule`,
+all the tests, and the dashboard's **Run full day (scripted)** button, schedule, human review, evaluation
+and key presses. In `check`, the three online checks show `BLOCKED`, which is expected. Only typing free text,
+`day --live` and the live measurements need a [Sarvam](https://www.sarvam.ai) key.
+[LangSmith](https://smith.langchain.com) only records traces; without its key, tracing is off.
 
 **1. Install**
 
@@ -35,7 +40,7 @@ Copy-Item .env.example .env
 
 **2. Fill in `.env`**
 
-Add the two API keys and a LangSmith project name. If your LangSmith account is outside the default
+Add the API keys you have, and a LangSmith project name. If your LangSmith account is outside the default
 US region, set `LANGSMITH_ENDPOINT` too; a `403 Forbidden` from the check below usually means this.
 
 **3. Databases**
@@ -97,9 +102,12 @@ customer might say.
 | 3 | Presses 1, then "I will not be home", then "Cancel it" | Asks "cancel or reschedule?", keeps the slot, and cancels only on the clear answer | People change their mind mid-call |
 | 4 | "Come sometime after lunch, maybe" | Offers the real times, 14:00 or 16:00, and waits for a clear one | A guess could send someone at the wrong time |
 | 5 | Asks for 09:00, which is full | Says so, offers 16:00, and moves the visit only after a yes | The old slot stays safe until the new one is certain |
-| 6 | "There is a burning smell" | Gives a safety message, opens an urgent ticket and holds the visit | Fixed rules catch danger before the AI is asked |
+| 6 | "There is a burning smell" | Gives a safety message, opens an urgent ticket and holds the visit | Fixed rules catch common dangers before the AI is asked; the AI looks for any other |
 | 7 | "How much will the whole repair cost?" | Says it does not know, opens a ticket, and keeps the visit confirmed | Only the Rs 299 visit fee is known; it never invents a price |
-| 8 | "Do not call me again" | Saves the opt-out, holds the visit, and refuses the next call before dialling | Their choice applies to every later call |
+| 8 | "Do not call me again" | Saves the opt-out, holds the visit, and refuses the next call before dialling. A visit they had already confirmed stays confirmed | Their choice applies to every later call |
+
+Other everyday situations are handled too: asking for a person, a wrong number, "call me later", a time at
+night, or a visit no longer needed. See [docs/edge_cases.md](docs/edge_cases.md).
 
 Measured results are in [docs/results.md](docs/results.md).
 
@@ -114,8 +122,8 @@ Measured results are in [docs/results.md](docs/results.md).
 7. One database transaction saves the result, and the reply is written from what was saved.
 8. LangGraph remembers each call, so it can pause for a person and continue, even after a restart.
 
-Diagrams are being added separately: the [flow diagram](docs/flow) and the
-[one-page integration design](docs/integration).
+See the [flow diagram](docs/flow/flow-diagram.pdf) and the
+[one-page integration design](docs/integration/integration-design.pdf).
 
 ## Which database holds what
 
@@ -153,8 +161,10 @@ These use the live AI. Each adds a numbered run and never rewrites an earlier on
 | Command | Measures | Results |
 |---|---|---|
 | `shramii.cli evaluate` | The 8 cases and two normal calls: once scripted, three times live | [summary](docs/results.md), [every run](docs/results_raw.md) |
-| `shramii.cli faq-eval` | 24 FAQ questions; `--holdout` uses 12 more that were never used for tuning | [faq_results.md](docs/faq_results.md) |
+| `shramii.cli faq-eval` | 24 FAQ questions. `--in-call` asks them the way a caller would; `--holdout` uses 12 more that were never used for tuning | [faq_results.md](docs/faq_results.md) |
 | `shramii.cli extract-eval` | 15 sentences, scored field by field | [extraction_results.md](docs/extraction_results.md) |
+
+`shramii.cli edge-eval <label>` runs the 14 extra situations in [docs/edge_cases.md](docs/edge_cases.md).
 
 The FAQ questions and the 15 sentences were committed before the search code, in commit `609a52b`, and
 have not been edited since.
@@ -166,10 +176,19 @@ For the other commands, run `.\.venv\Scripts\python.exe -m shramii.cli --help`.
 - **Unusual refusals.** "4 baje office mein rahunga" has no "no" in it. If the AI also misreads it, the
   visit could move. No word list covers every sentence, so we stopped adding words; asking once and
   then handing over is the safety net.
+- **Questions that do not sound like one.** "Can my neighbour's child open the door for you?" was read as
+  "I will not be home", so the FAQ was never searched.
+- **Two questions at once.** The FAQ search gives one answer or none, so "What is the fee, and do you take
+  UPI?" goes to a person even though both answers are stored.
+- **A bare "2" means key 2.** If the agent offers 14:00 or 16:00 and the customer types only "2", it asks
+  about cancelling. "2 baje" is read as a time.
+- **Other languages.** Only English, Hindi and Hinglish are supported. Tamil gets a yes/no question in
+  Hinglish or English, then a person.
 - **Extra questions.** The agent sometimes asks "yes or no?" when a person would have understood.
 - **Safety rules are cautious.** Some harmless sentences will be marked urgent.
 - **The AI is not fully repeatable.** The same sentence can be read differently on another day.
 - **The backup FAQ model** has only been tested with stand-ins, because Sarvam's never failed.
+- **The demo is for one day.** After midnight the agent refuses to call until you reset the demo day.
 - **After a crash,** a half-finished turn completes only when the same event is sent again.
 
 ## Left out on purpose

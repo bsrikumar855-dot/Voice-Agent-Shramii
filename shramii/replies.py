@@ -94,6 +94,10 @@ TEXT = {
         "en": "Okay, we will keep tomorrow.",
         "hinglish": "Theek hai, kal ka hi rakhte hain.",
         "hi": "ठीक है, कल का ही रखते हैं।"},
+    "call_later": {
+        "en": "No problem. We will call you once more later.",
+        "hinglish": "Koi baat nahi. Hum aapko baad mein ek baar aur call karenge.",
+        "hi": "कोई बात नहीं। हम आपको बाद में एक बार और कॉल करेंगे।"},
     "not_understood": {"en": "Sorry, I did not catch that.", "hinglish": "Maaf kijiye, samajh nahi aaya.",
                        "hi": "माफ़ कीजिए, समझ नहीं आया।"},
     "wrong_key": {"en": "Sorry, that is not an option.", "hinglish": "Maaf kijiye, yeh option nahi hai.",
@@ -131,7 +135,7 @@ TEXT = {
         "hi": "मैं आपकी विज़िट बदल नहीं पाया।"},
 }
 # These promise contact, so an opted-out customer never hears them.
-PROMISES_CONTACT = {"question_unknown", "hold", "unreadable", "arrange_day"}
+PROMISES_CONTACT = {"question_unknown", "hold", "unreadable", "arrange_day", "call_later"}
 BOTH = "english then hinglish"
 
 

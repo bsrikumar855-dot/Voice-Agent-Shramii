@@ -27,6 +27,23 @@ from shramii import words
     ("fridge 2 din se band hai, 11 baje aao", {"11:00"}, set()),
     ("do se chaar baje", {"14:00"}, set()),
     ("7 baje", {words.UNKNOWN}, set()),
+    ("raat 9 baje", {words.UNKNOWN}, set()),
+    ("9 baje raat ko", {words.UNKNOWN}, set()),
+    ("9pm", {words.UNKNOWN}, set()),
+    ("subah 4 baje", {words.UNKNOWN}, set()),
+    ("4 in the morning", {words.UNKNOWN}, set()),
+    ("shaam 9 baje", {words.UNKNOWN}, set()),
+    ("12 am", {words.UNKNOWN}, set()),
+    ("12 pm", {"11:00"}, set()),
+    ("1 pm", {"11:00"}, set()),
+    ("9 am", {"09:00"}, set()),
+    ("subah ke 11 baje", {"11:00"}, set()),
+    ("dopahar 12 baje", {"11:00"}, set()),
+    ("dopahar 2 baje", {"14:00"}, set()),
+    ("shaam ko 4 baje", {"16:00"}, set()),
+    ("5 pm", {"16:00"}, set()),
+    ("subah 9 ya shaam 4 baje", {"09:00", "16:00"}, set()),
+    ("raat 2 baje se band hai, 11 baje aana", {"11:00"}, set()),
 ])
 def test_hours_are_read(text, wanted, refused):
     assert words.read_times(text) == (wanted, refused)

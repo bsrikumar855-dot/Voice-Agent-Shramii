@@ -21,6 +21,13 @@ _HOURS = {
 _AMBIGUOUS = {"one", "ek", "do", "एक", "दो"}  # "kar do" is not two o'clock
 _MARKER = {"baje", "bje", "bajey", "बजे", "o'clock", "oclock", "am", "pm"}
 _BEFORE_TIME = {"at", "by", "subah", "dopahar", "shaam", "morning", "afternoon", "evening", "सुबह", "दोपहर", "शाम"}
+_PART_OF_DAY = {
+    "am": "morning", "subah": "morning", "morning": "morning", "सुबह": "morning",
+    "pm": "evening", "dopahar": "afternoon", "afternoon": "afternoon", "दोपहर": "afternoon",
+    "shaam": "evening", "evening": "evening", "शाम": "evening", "raat": "night", "night": "night", "रात": "night",
+}
+_BEFORE_TIME |= {"raat", "night", "रात"}
+_JOINING = {"ko", "ke", "at", "in", "the", "को", "के"}  # "raat ko 9", "9 in the morning"
 _RANGE = {"to", "se", "till", "-", "से"}
 _NOT_A_TIME_AFTER = {
     "din", "day", "days", "saal", "sal", "year", "years", "mahine", "month", "months", "hafte", "week", "weeks",
@@ -46,6 +53,15 @@ def _hour(token: str) -> int | None:
     return None
 
 
+def _working_hour(hour: int, part: str | None) -> int:
+    """The hour, or 0 when the part of the day puts it outside working hours: "raat 9", "subah 4"."""
+    if part == "night" or (part == "morning" and not 9 <= hour <= 11):
+        return 0
+    if part in ("afternoon", "evening") and 7 <= hour <= (11 if part == "evening" else 10):
+        return 0  # "shaam 9" is 21:00
+    return hour
+
+
 def window_for(hour: int) -> str:
     """The visit window that contains this hour. 1 to 6 are afternoon hours."""
     if hour in (9, 10):
@@ -67,10 +83,23 @@ def _read_clause(tokens: list[str]) -> list[tuple[bool, str, bool]]:
     def at(index: int) -> str:
         return tokens[index] if 0 <= index < len(tokens) else ""
 
+    def part_of_day(i: int) -> str | None:
+        """The part of the day said right before or right after this hour."""
+        before = i - 1
+        while at(before) in _JOINING:
+            before -= 1
+        after = i + 1
+        while at(after) in _JOINING or (at(after) in _MARKER and at(after) not in _PART_OF_DAY):
+            after += 1
+        if at(after) in ("am", "pm"):  # the most exact, so it wins
+            return _PART_OF_DAY[at(after)]
+        return _PART_OF_DAY.get(at(before)) or _PART_OF_DAY.get(at(after))
+
     for i, token in enumerate(tokens):
         hour = _hour(token)
         if hour is None or i <= skip:
             continue
+        part = part_of_day(i)
         marker = at(i + 1) in _MARKER
         j = i + 2 if marker else i + 1
         is_range = at(j) in joins and _hour(at(j + 1)) is not None
@@ -88,7 +117,8 @@ def _read_clause(tokens: list[str]) -> list[tuple[bool, str, bool]]:
             following.append(later)
         refused = any(t in _HINDI_NO for t in following) or any(
             t in _ENGLISH_NO for t in tokens[max(0, i - 3):i])
-        found.append((marker or ":" in token or at(i - 1) in _BEFORE_TIME, window_for(hour), refused))
+        found.append((marker or part is not None or ":" in token or at(i - 1) in _BEFORE_TIME,
+                      window_for(_working_hour(hour, part)), refused))
     return found
 
 

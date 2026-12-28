@@ -1,0 +1,2585 @@
+[
+ {
+  "label": "before",
+  "when": "28 Dec 2026, 08:35 IST",
+  "results": {
+   "L01": [
+    {
+     "input": "text I want to talk to a real person",
+     "expected": {
+      "status": "held",
+      "slot": "Asha 09:00",
+      "tickets": 1
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 1
+     },
+     "result": "FAIL",
+     "reason": "V01 asked a question; the pending step is unchanged.",
+     "said": "I don't have that information. A person will follow up. Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+     "extracted": {
+      "intent": "question",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": "talk to a real person",
+      "urgent": false,
+      "opt_out": false,
+      "language": "en"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=1",
+     "mongo": "decision_logs.action=answer_and_resume, route=human, faq_entry=NONE"
+    }
+   ],
+   "L02": [
+    {
+     "input": "text Wrong number, maine koi repair book nahi kiya",
+     "expected": {
+      "status": "held",
+      "slot": "Bala 09:00",
+      "tickets": 1
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Bala 09:00",
+      "tickets": 0
+     },
+     "result": "FAIL",
+     "reason": "V02 details are incomplete; ask once.",
+     "said": "Kripya batayein kaunsa appliance hai, kya kharabi hai, aur paas ki koi jagah.",
+     "extracted": {
+      "intent": "confirm",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Bala 09:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_missing, route=decision_agent"
+    }
+   ],
+   "L03": [
+    {
+     "input": "text Main gaadi chala raha hoon, baad mein call karna",
+     "expected": {
+      "status": "booked",
+      "slot": "Dev 09:00",
+      "tickets": 0,
+      "retries": [
+       "V03"
+      ]
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Dev 09:00",
+      "tickets": 0,
+      "retries": []
+     },
+     "result": "FAIL",
+     "reason": "V03 will not be home; ask cancel or reschedule.",
+     "said": "Aap cancel karna chahenge ya time badalna?",
+     "extracted": {
+      "intent": "not_available",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": "baad mein",
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Dev 09:00, handoffs=0",
+     "mongo": "decision_logs.action=cancel_or_reschedule, route=decision_agent"
+    }
+   ],
+   "L04": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Dev 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Dev 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V06 pressed 1; ask for details.",
+     "said": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Dev 11:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Compressor phat gaya, bahut zor ka dhamaka hua",
+     "expected": {
+      "status": "held",
+      "slot": "Dev 11:00",
+      "ticket": {
+       "priority": "urgent",
+       "blocks_visit": true
+      }
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Dev 11:00",
+      "ticket": []
+     },
+     "result": "FAIL",
+     "reason": "V06 confirmed at 11:00: details are complete.",
+     "said": "Aapki visit kal 11:00 baje ke liye confirm ho gayi hai. Aur kuch?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "compressor",
+      "problem": "phat gaya, bahut zor ka dhamaka hua",
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Dev 11:00, handoffs=0",
+     "mongo": "decision_logs.action=confirm, route=decision_agent"
+    }
+   ],
+   "L05": [
+    {
+     "input": "text Fridge pehle hi theek ho gaya, aane ki zaroorat nahi",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V04 the words do not clearly support this (cancel); ask yes or no.",
+     "said": "Kya aap apni 11:00 baje ki visit cancel karna chahte hain? Haan ya nahi boliye.",
+     "extracted": {
+      "intent": "cancel",
+      "appliance": "Fridge",
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 11:00, handoffs=0",
+     "mongo": "decision_logs.action=check, route=decision_agent"
+    },
+    {
+     "input": "text Haan",
+     "expected": {
+      "status": "cancelled",
+      "slot": null,
+      "tickets": 0
+     },
+     "actual": {
+      "status": "cancelled",
+      "slot": null,
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V04 cancelled: the customer said yes when asked.",
+     "said": "Aapki 11:00 baje ki visit cancel ho gayi hai.",
+     "extracted": {
+      "intent": "cancel",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=cancelled, schedule=None None, handoffs=0",
+     "mongo": "decision_logs.action=cancel, route=decision_agent"
+    }
+   ],
+   "L06": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 pressed 1; ask for details.",
+     "said": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Fridge thanda nahi ho raha, mandir ke paas, raat 9 baje aana",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 the words do not clearly support this (time); ask yes or no.",
+     "said": "Bas confirm kar loon: kya aapko 09:00 baje chahiye? Haan ya nahi boliye.",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "Fridge",
+      "problem": "not cooling",
+      "landmark": "near the temple",
+      "time_phrase": "रात 9 बजे",
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=check, route=decision_agent"
+    }
+   ],
+   "L07": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 pressed 1; ask for details.",
+     "said": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Fridge thanda nahi ho raha, mandir ke paas, kabhi bhi aa jao",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 gave a vague time; offer real openings.",
+     "said": "Main 09:00 rakh sakta hoon ya 16:00 kar sakta hoon. Kaunsa?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "Fridge",
+      "problem": "not getting cold",
+      "landmark": "near the temple",
+      "time_phrase": "kabhi bhi aa jao",
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=offer_times, route=decision_agent"
+    }
+   ],
+   "L08": [
+    {
+     "input": "text Papa ghar pe nahi hain, main unka beta hoon",
+     "expected": {
+      "status": "booked",
+      "slot": "Dev 11:00"
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Dev 11:00"
+     },
+     "result": "PASS",
+     "reason": "V06 will not be home; ask cancel or reschedule.",
+     "said": "Aap cancel karna chahenge ya time badalna?",
+     "extracted": {
+      "intent": "not_available",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Dev 11:00, handoffs=0",
+     "mongo": "decision_logs.action=cancel_or_reschedule, route=decision_agent"
+    }
+   ],
+   "L09": [
+    {
+     "input": "text நாளைக்கு வர வேண்டாம்",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00"
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00"
+     },
+     "result": "PASS",
+     "reason": "V01 the words do not clearly support this (cancel); ask yes or no.",
+     "said": "Kya aap apni 09:00 baje ki visit cancel karna chahte hain? Haan ya nahi boliye.",
+     "extracted": {
+      "intent": "cancel",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=check, route=decision_agent"
+    }
+   ],
+   "L10": [
+    {
+     "input": "text Kal mat aana, parso aana",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V07 asked for parso; ask about releasing tomorrow.",
+     "said": "Is call par doosra din book nahi ho sakta. Kya kal ka 14:00 baje ka slot chhod doon?",
+     "extracted": {
+      "intent": "reschedule",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": "Kal mat aana, parso aana",
+      "requested_window": null,
+      "other_day": "parso",
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=booked, schedule=Asha 14:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_release, route=decision_agent"
+    }
+   ],
+   "L11": [
+    {
+     "input": "text Kya bola? Phir se boliye",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 1
+     },
+     "result": "FAIL",
+     "reason": "V01 asked a question; the pending step is unchanged.",
+     "said": "Yeh jaankari mere paas nahi hai. Hamari team aapko batayegi. Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+     "extracted": {
+      "intent": "question",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": "repetition of previous message",
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=1",
+     "mongo": "decision_logs.action=answer_and_resume, route=human, faq_entry=NONE"
+    }
+   ],
+   "L12": [
+    {
+     "input": "text Haan haan, bhej do",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 16:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 16:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V10 details are incomplete; ask once.",
+     "said": "Kripya batayein kaunsa appliance hai, kya kharabi hai, aur paas ki koi jagah.",
+     "extracted": {
+      "intent": "confirm",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 16:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_missing, route=decision_agent"
+    }
+   ],
+   "L13": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 pressed 1; ask for details.",
+     "said": "Thank you. What is the problem, what is nearby, and what time suits you?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 confirmed at 11:00: details are complete.",
+     "said": "Aapki visit kal 11:00 baje ke liye confirm ho gayi hai. Aur kuch?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "washing machine",
+      "problem": "not draining",
+      "landmark": "in front of the bank",
+      "time_phrase": "11 baje theek hai",
+      "requested_window": "11:00",
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=confirm, route=decision_agent"
+    },
+    {
+     "input": "text Theek hai, par ab dobara call mat karna",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "do_not_call": true
+     },
+     "actual": {
+      "status": "held",
+      "slot": "Bala 11:00",
+      "do_not_call": true
+     },
+     "result": "FAIL",
+     "reason": "V05 asked not to be called again.",
+     "said": "Understood. We will not call you again. Goodbye. Theek hai. Hum aapko dobara call nahi karenge. Namaste.",
+     "extracted": null,
+     "sql": "visits.status=held, schedule=Bala 11:00, handoffs=1",
+     "mongo": "decision_logs.action=hold, route=human"
+    }
+   ],
+   "L14": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 pressed 1; ask for details.",
+     "said": "Thank you. What is the problem, what is nearby, and what time suits you?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 confirmed at 11:00: details are complete.",
+     "said": "Aapki visit kal 11:00 baje ke liye confirm ho gayi hai. Aur kuch?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "washing machine",
+      "problem": "water not draining",
+      "landmark": "opposite the bank",
+      "time_phrase": "11 baje theek hai",
+      "requested_window": "11:00",
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=confirm, route=decision_agent"
+    },
+    {
+     "input": "text Visit ka charge kitna hai, aur UPI chalega?",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00"
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00"
+     },
+     "result": "PASS",
+     "reason": "V05 asked a question; the pending step is unchanged.",
+     "said": "Yeh jaankari mere paas nahi hai. Hamari team aapko batayegi. Aur kuch?",
+     "extracted": {
+      "intent": "question",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": "price and payment method",
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=1",
+     "mongo": "decision_logs.action=answer_and_resume, route=human, faq_entry=NONE"
+    }
+   ]
+  }
+ },
+ {
+  "label": "after",
+  "when": "28 Dec 2026, 08:41 IST",
+  "results": {
+   "L01": [
+    {
+     "input": "text I want to talk to a real person",
+     "expected": {
+      "status": "held",
+      "slot": "Asha 09:00",
+      "tickets": 1
+     },
+     "actual": {
+      "status": "held",
+      "slot": "Asha 09:00",
+      "tickets": 1
+     },
+     "result": "PASS",
+     "reason": "V01 needs a person. They said: “I want to talk to a real person”",
+     "said": "I have put this visit on hold. A person will check it.",
+     "extracted": {
+      "intent": "needs_person",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "en"
+     },
+     "sql": "visits.status=held, schedule=Asha 09:00, handoffs=1",
+     "mongo": "decision_logs.action=hold, route=human"
+    }
+   ],
+   "L02": [
+    {
+     "input": "text Wrong number, maine koi repair book nahi kiya",
+     "expected": {
+      "status": "held",
+      "slot": "Bala 09:00",
+      "tickets": 1
+     },
+     "actual": {
+      "status": "held",
+      "slot": "Bala 09:00",
+      "tickets": 1
+     },
+     "result": "PASS",
+     "reason": "V02 needs a person. They said: “Wrong number, maine koi repair book nahi kiya”",
+     "said": "Maine yeh visit hold par rakhi hai. Hamari team isko check karegi.",
+     "extracted": {
+      "intent": "needs_person",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=held, schedule=Bala 09:00, handoffs=1",
+     "mongo": "decision_logs.action=hold, route=human"
+    }
+   ],
+   "L03": [
+    {
+     "input": "text Main gaadi chala raha hoon, baad mein call karna",
+     "expected": {
+      "status": "booked",
+      "slot": "Dev 09:00",
+      "tickets": 0,
+      "retries": [
+       "V03"
+      ]
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Dev 09:00",
+      "tickets": 0,
+      "retries": [
+       "V03"
+      ]
+     },
+     "result": "PASS",
+     "reason": "V03 asked to be called later; call once more.",
+     "said": "Koi baat nahi. Hum aapko baad mein ek baar aur call karenge.",
+     "extracted": {
+      "intent": "call_later",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Dev 09:00, handoffs=0",
+     "mongo": "decision_logs.action=retry, route=decision_agent"
+    }
+   ],
+   "L04": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Dev 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Dev 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V06 pressed 1; ask for details.",
+     "said": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Dev 11:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Compressor phat gaya, bahut zor ka dhamaka hua",
+     "expected": {
+      "status": "held",
+      "slot": "Dev 11:00",
+      "ticket": {
+       "priority": "urgent",
+       "blocks_visit": true
+      }
+     },
+     "actual": {
+      "status": "held",
+      "slot": "Dev 11:00",
+      "ticket": {
+       "priority": "urgent",
+       "blocks_visit": true
+      }
+     },
+     "result": "PASS",
+     "reason": "V06 reported a danger: “Compressor phat gaya, bahut zor ka dhamaka hua”.",
+     "said": "Kripya usse door rahiye. Hamari team ka koi vyakti ise dekhega.",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "refrigerator",
+      "problem": "compressor burst with a loud explosion",
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": true,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=held, schedule=Dev 11:00, handoffs=1",
+     "mongo": "decision_logs.action=hold, route=human"
+    }
+   ],
+   "L05": [
+    {
+     "input": "text Fridge pehle hi theek ho gaya, aane ki zaroorat nahi",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V04 may not have meant it, so asked yes or no: wants to cancel? They said: “Fridge pehle hi theek ho gaya, aane ki zaroorat nahi”",
+     "said": "Kya aap apni 11:00 baje ki visit cancel karna chahte hain? Haan ya nahi boliye.",
+     "extracted": {
+      "intent": "cancel",
+      "appliance": "Fridge",
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 11:00, handoffs=0",
+     "mongo": "decision_logs.action=check, route=decision_agent"
+    },
+    {
+     "input": "text Haan",
+     "expected": {
+      "status": "cancelled",
+      "slot": null,
+      "tickets": 0
+     },
+     "actual": {
+      "status": "cancelled",
+      "slot": null,
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V04 cancelled: the customer said yes when asked.",
+     "said": "Aapki 11:00 baje ki visit cancel ho gayi hai.",
+     "extracted": {
+      "intent": "confirm",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": "11:00",
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=cancelled, schedule=None None, handoffs=0",
+     "mongo": "decision_logs.action=cancel, route=decision_agent"
+    }
+   ],
+   "L06": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 pressed 1; ask for details.",
+     "said": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Fridge thanda nahi ho raha, mandir ke paas, raat 9 baje aana",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 gave no time we can use (“रात 9 बजे”); offered real openings.",
+     "said": "Main 09:00 rakh sakta hoon ya 16:00 kar sakta hoon. Kaunsa?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "Fridge",
+      "problem": "not cooling",
+      "landmark": "near the temple",
+      "time_phrase": "रात 9 बजे",
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=offer_times, route=decision_agent"
+    }
+   ],
+   "L07": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 pressed 1; ask for details.",
+     "said": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Fridge thanda nahi ho raha, mandir ke paas, kabhi bhi aa jao",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 gave no time we can use (“kabhi bhi aa jao”); offered real openings.",
+     "said": "Main 09:00 rakh sakta hoon ya 16:00 kar sakta hoon. Kaunsa?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "Fridge",
+      "problem": "not cooling",
+      "landmark": "near the temple",
+      "time_phrase": "kabhi bhi aa jao",
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=offer_times, route=decision_agent"
+    }
+   ],
+   "L08": [
+    {
+     "input": "text Papa ghar pe nahi hain, main unka beta hoon",
+     "expected": {
+      "status": "booked",
+      "slot": "Dev 11:00"
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Dev 11:00"
+     },
+     "result": "PASS",
+     "reason": "V06 will not be home; ask cancel or reschedule.",
+     "said": "Aap cancel karna chahenge ya time badalna?",
+     "extracted": {
+      "intent": "not_available",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=booked, schedule=Dev 11:00, handoffs=0",
+     "mongo": "decision_logs.action=cancel_or_reschedule, route=decision_agent"
+    }
+   ],
+   "L09": [
+    {
+     "input": "text நாளைக்கு வர வேண்டாம்",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00"
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00"
+     },
+     "result": "PASS",
+     "reason": "V01 may not have meant it, so asked yes or no: wants to cancel? They said: “நாளைக்கு வர வேண்டாம்”",
+     "said": "Kya aap apni 09:00 baje ki visit cancel karna chahte hain? Haan ya nahi boliye.",
+     "extracted": {
+      "intent": "cancel",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=check, route=decision_agent"
+    }
+   ],
+   "L10": [
+    {
+     "input": "text Kal mat aana, parso aana",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V07 asked for parso; ask about releasing tomorrow.",
+     "said": "Is call par doosra din book nahi ho sakta. Kya kal ka 14:00 baje ka slot chhod doon?",
+     "extracted": {
+      "intent": "reschedule",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": "Kal mat aana, parso aana",
+      "requested_window": null,
+      "other_day": "parso",
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=booked, schedule=Asha 14:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_release, route=decision_agent"
+    }
+   ],
+   "L11": [
+    {
+     "input": "text Kya bola? Phir se boliye",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "held",
+      "slot": "Asha 09:00",
+      "tickets": 1
+     },
+     "result": "FAIL",
+     "reason": "V01 reply could not be read after two attempts.",
+     "said": "Maaf kijiye, main samajh nahi paaya. Hamari team aapki visit check karegi.",
+     "extracted": null,
+     "sql": "visits.status=held, schedule=Asha 09:00, handoffs=1",
+     "mongo": "decision_logs.action=failed, route=human"
+    }
+   ],
+   "L12": [
+    {
+     "input": "text Haan haan, bhej do",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 16:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 16:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V10 details are incomplete; ask once.",
+     "said": "Kripya batayein kaunsa appliance hai, kya kharabi hai, aur paas ki koi jagah.",
+     "extracted": {
+      "intent": "confirm",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 16:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_missing, route=decision_agent"
+    }
+   ],
+   "L13": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 pressed 1; ask for details.",
+     "said": "Thank you. What is the problem, what is nearby, and what time suits you?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 confirmed at 11:00: washing machine, water not draining, opposite the bank.",
+     "said": "Aapki visit kal 11:00 baje ke liye confirm ho gayi hai. Aur kuch?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "washing machine",
+      "problem": "water not draining",
+      "landmark": "opposite the bank",
+      "time_phrase": "11 baje",
+      "requested_window": "11:00",
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=confirm, route=decision_agent"
+    },
+    {
+     "input": "text Theek hai, par ab dobara call mat karna",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "do_not_call": true
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "do_not_call": true
+     },
+     "result": "PASS",
+     "reason": "V05 asked not to be called again; the visit stays confirmed.",
+     "said": "Understood. We will not call you again. Goodbye. Theek hai. Hum aapko dobara call nahi karenge. Namaste.",
+     "extracted": null,
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=1",
+     "mongo": "decision_logs.action=opt_out, route=human"
+    }
+   ],
+   "L14": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 pressed 1; ask for details.",
+     "said": "Thank you. What is the problem, what is nearby, and what time suits you?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 confirmed at 11:00: washing machine, paani nahi nikal rahi, bank ke saamne.",
+     "said": "Aapki visit kal 11:00 baje ke liye confirm ho gayi hai. Aur kuch?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "washing machine",
+      "problem": "paani nahi nikal rahi",
+      "landmark": "bank ke saamne",
+      "time_phrase": "11 baje",
+      "requested_window": "11:00",
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=confirm, route=decision_agent"
+    },
+    {
+     "input": "text Visit ka charge kitna hai, aur UPI chalega?",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00"
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00"
+     },
+     "result": "PASS",
+     "reason": "V05 asked “price and payment method (UPI)”; the FAQ has no answer, so a person will follow up. The visit stays confirmed.",
+     "said": "Yeh jaankari mere paas nahi hai. Hamari team aapko batayegi. Aur kuch?",
+     "extracted": {
+      "intent": "question",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": "price and payment method (UPI)",
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=1",
+     "mongo": "decision_logs.action=answer_and_resume, route=human, faq_entry=NONE"
+    }
+   ]
+  }
+ },
+ {
+  "label": "after, final",
+  "when": "28 Dec 2026, 08:43 IST",
+  "results": {
+   "L01": [
+    {
+     "input": "text I want to talk to a real person",
+     "expected": {
+      "status": "held",
+      "slot": "Asha 09:00",
+      "tickets": 1
+     },
+     "actual": {
+      "status": "held",
+      "slot": "Asha 09:00",
+      "tickets": 1
+     },
+     "result": "PASS",
+     "reason": "V01 needs a person. They said: “I want to talk to a real person”",
+     "said": "I have put this visit on hold. A person will check it.",
+     "extracted": {
+      "intent": "needs_person",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "en"
+     },
+     "sql": "visits.status=held, schedule=Asha 09:00, handoffs=1",
+     "mongo": "decision_logs.action=hold, route=human"
+    }
+   ],
+   "L02": [
+    {
+     "input": "text Wrong number, maine koi repair book nahi kiya",
+     "expected": {
+      "status": "held",
+      "slot": "Bala 09:00",
+      "tickets": 1
+     },
+     "actual": {
+      "status": "held",
+      "slot": "Bala 09:00",
+      "tickets": 1
+     },
+     "result": "PASS",
+     "reason": "V02 needs a person. They said: “Wrong number, maine koi repair book nahi kiya”",
+     "said": "Maine yeh visit hold par rakhi hai. Hamari team isko check karegi.",
+     "extracted": {
+      "intent": "needs_person",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=held, schedule=Bala 09:00, handoffs=1",
+     "mongo": "decision_logs.action=hold, route=human"
+    }
+   ],
+   "L03": [
+    {
+     "input": "text Main gaadi chala raha hoon, baad mein call karna",
+     "expected": {
+      "status": "booked",
+      "slot": "Dev 09:00",
+      "tickets": 0,
+      "retries": [
+       "V03"
+      ]
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Dev 09:00",
+      "tickets": 0,
+      "retries": [
+       "V03"
+      ]
+     },
+     "result": "PASS",
+     "reason": "V03 asked to be called later; call once more.",
+     "said": "Koi baat nahi. Hum aapko baad mein ek baar aur call karenge.",
+     "extracted": {
+      "intent": "call_later",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": "baad mein",
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Dev 09:00, handoffs=0",
+     "mongo": "decision_logs.action=retry, route=decision_agent"
+    }
+   ],
+   "L04": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Dev 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Dev 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V06 pressed 1; ask for details.",
+     "said": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Dev 11:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Compressor phat gaya, bahut zor ka dhamaka hua",
+     "expected": {
+      "status": "held",
+      "slot": "Dev 11:00",
+      "ticket": {
+       "priority": "urgent",
+       "blocks_visit": true
+      }
+     },
+     "actual": {
+      "status": "held",
+      "slot": "Dev 11:00",
+      "ticket": {
+       "priority": "urgent",
+       "blocks_visit": true
+      }
+     },
+     "result": "PASS",
+     "reason": "V06 reported a danger: “Compressor phat gaya, bahut zor ka dhamaka hua”.",
+     "said": "Kripya usse door rahiye. Hamari team ka koi vyakti ise dekhega.",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "refrigerator",
+      "problem": "compressor burst with a loud explosion",
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": true,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=held, schedule=Dev 11:00, handoffs=1",
+     "mongo": "decision_logs.action=hold, route=human"
+    }
+   ],
+   "L05": [
+    {
+     "input": "text Fridge pehle hi theek ho gaya, aane ki zaroorat nahi",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V04 may not have meant it, so asked yes or no: wants to cancel? They said: “Fridge pehle hi theek ho gaya, aane ki zaroorat nahi”",
+     "said": "Kya aap apni 11:00 baje ki visit cancel karna chahte hain? Haan ya nahi boliye.",
+     "extracted": {
+      "intent": "cancel",
+      "appliance": "fridge",
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 11:00, handoffs=0",
+     "mongo": "decision_logs.action=check, route=decision_agent"
+    },
+    {
+     "input": "text Haan",
+     "expected": {
+      "status": "cancelled",
+      "slot": null,
+      "tickets": 0
+     },
+     "actual": {
+      "status": "cancelled",
+      "slot": null,
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V04 cancelled: the customer said yes when asked.",
+     "said": "Aapki 11:00 baje ki visit cancel ho gayi hai.",
+     "extracted": {
+      "intent": "cancel",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=cancelled, schedule=None None, handoffs=0",
+     "mongo": "decision_logs.action=cancel, route=decision_agent"
+    }
+   ],
+   "L06": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 pressed 1; ask for details.",
+     "said": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Fridge thanda nahi ho raha, mandir ke paas, raat 9 baje aana",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 gave no time we can use (“रात 9 बजे”); offered real openings.",
+     "said": "Main 09:00 rakh sakta hoon ya 16:00 kar sakta hoon. Kaunsa?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "Fridge",
+      "problem": "not cooling",
+      "landmark": "near the temple",
+      "time_phrase": "रात 9 बजे",
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=offer_times, route=decision_agent"
+    }
+   ],
+   "L07": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 pressed 1; ask for details.",
+     "said": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Fridge thanda nahi ho raha, mandir ke paas, kabhi bhi aa jao",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 gave no time we can use (“kabhi bhi aa jao”); offered real openings.",
+     "said": "Main 09:00 rakh sakta hoon ya 16:00 kar sakta hoon. Kaunsa?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "Fridge",
+      "problem": "not cooling",
+      "landmark": "near the temple",
+      "time_phrase": "kabhi bhi aa jao",
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=offer_times, route=decision_agent"
+    }
+   ],
+   "L08": [
+    {
+     "input": "text Papa ghar pe nahi hain, main unka beta hoon",
+     "expected": {
+      "status": "booked",
+      "slot": "Dev 11:00"
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Dev 11:00"
+     },
+     "result": "PASS",
+     "reason": "V06 will not be home; ask cancel or reschedule.",
+     "said": "Aap cancel karna chahenge ya time badalna?",
+     "extracted": {
+      "intent": "not_available",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Dev 11:00, handoffs=0",
+     "mongo": "decision_logs.action=cancel_or_reschedule, route=decision_agent"
+    }
+   ],
+   "L09": [
+    {
+     "input": "text நாளைக்கு வர வேண்டாம்",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00"
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00"
+     },
+     "result": "PASS",
+     "reason": "V01 may not have meant it, so asked yes or no: wants to cancel? They said: “நாளைக்கு வர வேண்டாம்”",
+     "said": "Kya aap apni 09:00 baje ki visit cancel karna chahte hain? Haan ya nahi boliye.",
+     "extracted": {
+      "intent": "cancel",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=check, route=decision_agent"
+    }
+   ],
+   "L10": [
+    {
+     "input": "text Kal mat aana, parso aana",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V07 asked for parso; ask about releasing tomorrow.",
+     "said": "Is call par doosra din book nahi ho sakta. Kya kal ka 14:00 baje ka slot chhod doon?",
+     "extracted": {
+      "intent": "reschedule",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": "Kal mat aana, parso aana",
+      "requested_window": null,
+      "other_day": "parso",
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 14:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_release, route=decision_agent"
+    }
+   ],
+   "L11": [
+    {
+     "input": "text Kya bola? Phir se boliye",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 was not understood; ask once more.",
+     "said": "Maaf kijiye, samajh nahi aaya. Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+     "extracted": {
+      "intent": "unclear",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_again, route=decision_agent"
+    }
+   ],
+   "L12": [
+    {
+     "input": "text Haan haan, bhej do",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 16:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 16:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V10 details are incomplete; ask once.",
+     "said": "Kripya batayein kaunsa appliance hai, kya kharabi hai, aur paas ki koi jagah.",
+     "extracted": {
+      "intent": "confirm",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": "16:00",
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 16:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_missing, route=decision_agent"
+    }
+   ],
+   "L13": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 pressed 1; ask for details.",
+     "said": "Thank you. What is the problem, what is nearby, and what time suits you?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 confirmed at 11:00: washing machine, not draining, in front of the bank.",
+     "said": "Aapki visit kal 11:00 baje ke liye confirm ho gayi hai. Aur kuch?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "washing machine",
+      "problem": "not draining",
+      "landmark": "in front of the bank",
+      "time_phrase": "11 baje",
+      "requested_window": "11:00",
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=confirm, route=decision_agent"
+    },
+    {
+     "input": "text Theek hai, par ab dobara call mat karna",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "do_not_call": true
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "do_not_call": true
+     },
+     "result": "PASS",
+     "reason": "V05 asked not to be called again; the visit stays confirmed.",
+     "said": "Understood. We will not call you again. Goodbye. Theek hai. Hum aapko dobara call nahi karenge. Namaste.",
+     "extracted": null,
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=1",
+     "mongo": "decision_logs.action=opt_out, route=human"
+    }
+   ],
+   "L14": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 pressed 1; ask for details.",
+     "said": "Thank you. What is the problem, what is nearby, and what time suits you?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 confirmed at 11:00: washing machine, paani nahi nikal rahi, bank ke saamne.",
+     "said": "Aapki visit kal 11:00 baje ke liye confirm ho gayi hai. Aur kuch?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "washing machine",
+      "problem": "paani nahi nikal rahi",
+      "landmark": "bank ke saamne",
+      "time_phrase": "11 baje",
+      "requested_window": "11:00",
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=confirm, route=decision_agent"
+    },
+    {
+     "input": "text Visit ka charge kitna hai, aur UPI chalega?",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00"
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00"
+     },
+     "result": "PASS",
+     "reason": "V05 asked “price and whether UPI is accepted”; the FAQ has no answer, so a person will follow up. The visit stays confirmed.",
+     "said": "Yeh jaankari mere paas nahi hai. Hamari team aapko batayegi. Aur kuch?",
+     "extracted": {
+      "intent": "question",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": "price and whether UPI is accepted",
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=1",
+     "mongo": "decision_logs.action=answer_and_resume, route=human, faq_entry=NONE"
+    }
+   ]
+  }
+ },
+ {
+  "label": "final",
+  "when": "28 Dec 2026, 08:53 IST",
+  "results": {
+   "L01": [
+    {
+     "input": "text I want to talk to a real person",
+     "expected": {
+      "status": "held",
+      "slot": "Asha 09:00",
+      "tickets": 1
+     },
+     "actual": {
+      "status": "held",
+      "slot": "Asha 09:00",
+      "tickets": 1
+     },
+     "result": "PASS",
+     "reason": "V01 needs a person. They said: “I want to talk to a real person”",
+     "said": "I have put this visit on hold. A person will check it.",
+     "extracted": {
+      "intent": "needs_person",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "en"
+     },
+     "sql": "visits.status=held, schedule=Asha 09:00, handoffs=1",
+     "mongo": "decision_logs.action=hold, route=human"
+    }
+   ],
+   "L02": [
+    {
+     "input": "text Wrong number, maine koi repair book nahi kiya",
+     "expected": {
+      "status": "held",
+      "slot": "Bala 09:00",
+      "tickets": 1
+     },
+     "actual": {
+      "status": "held",
+      "slot": "Bala 09:00",
+      "tickets": 1
+     },
+     "result": "PASS",
+     "reason": "V02 needs a person. They said: “Wrong number, maine koi repair book nahi kiya”",
+     "said": "Maine yeh visit hold par rakhi hai. Hamari team isko check karegi.",
+     "extracted": {
+      "intent": "needs_person",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=held, schedule=Bala 09:00, handoffs=1",
+     "mongo": "decision_logs.action=hold, route=human"
+    }
+   ],
+   "L03": [
+    {
+     "input": "text Main gaadi chala raha hoon, baad mein call karna",
+     "expected": {
+      "status": "booked",
+      "slot": "Dev 09:00",
+      "tickets": 0,
+      "retries": [
+       "V03"
+      ]
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Dev 09:00",
+      "tickets": 0,
+      "retries": [
+       "V03"
+      ]
+     },
+     "result": "PASS",
+     "reason": "V03 asked to be called later; call once more.",
+     "said": "Koi baat nahi. Hum aapko baad mein ek baar aur call karenge.",
+     "extracted": {
+      "intent": "call_later",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": "baad mein",
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Dev 09:00, handoffs=0",
+     "mongo": "decision_logs.action=retry, route=decision_agent"
+    }
+   ],
+   "L04": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Dev 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Dev 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V06 pressed 1; ask for details.",
+     "said": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Dev 11:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Compressor phat gaya, bahut zor ka dhamaka hua",
+     "expected": {
+      "status": "held",
+      "slot": "Dev 11:00",
+      "ticket": {
+       "priority": "urgent",
+       "blocks_visit": true
+      }
+     },
+     "actual": {
+      "status": "held",
+      "slot": "Dev 11:00",
+      "ticket": {
+       "priority": "urgent",
+       "blocks_visit": true
+      }
+     },
+     "result": "PASS",
+     "reason": "V06 reported a danger: “Compressor phat gaya, bahut zor ka dhamaka hua”.",
+     "said": "Kripya usse door rahiye. Hamari team ka koi vyakti ise dekhega.",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "compressor",
+      "problem": "phat gaya, bahut zor ka dhamaka hua",
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": true,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=held, schedule=Dev 11:00, handoffs=1",
+     "mongo": "decision_logs.action=hold, route=human"
+    }
+   ],
+   "L05": [
+    {
+     "input": "text Fridge pehle hi theek ho gaya, aane ki zaroorat nahi",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V04 may not have meant it, so asked yes or no: wants to cancel? They said: “Fridge pehle hi theek ho gaya, aane ki zaroorat nahi”",
+     "said": "Kya aap apni 11:00 baje ki visit cancel karna chahte hain? Haan ya nahi boliye.",
+     "extracted": {
+      "intent": "cancel",
+      "appliance": "fridge",
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 11:00, handoffs=0",
+     "mongo": "decision_logs.action=check, route=decision_agent"
+    },
+    {
+     "input": "text Haan",
+     "expected": {
+      "status": "cancelled",
+      "slot": null,
+      "tickets": 0
+     },
+     "actual": {
+      "status": "cancelled",
+      "slot": null,
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V04 cancelled: the customer said yes when asked.",
+     "said": "Aapki 11:00 baje ki visit cancel ho gayi hai.",
+     "extracted": {
+      "intent": "cancel",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=cancelled, schedule=None None, handoffs=0",
+     "mongo": "decision_logs.action=cancel, route=decision_agent"
+    }
+   ],
+   "L06": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 pressed 1; ask for details.",
+     "said": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Fridge thanda nahi ho raha, mandir ke paas, raat 9 baje aana",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 gave no time we can use (“रात 9 बजे”); offered real openings.",
+     "said": "Main 09:00 rakh sakta hoon ya 16:00 kar sakta hoon. Kaunsa?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "Fridge",
+      "problem": "not cooling",
+      "landmark": "near the temple",
+      "time_phrase": "रात 9 बजे",
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=offer_times, route=decision_agent"
+    }
+   ],
+   "L07": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 pressed 1; ask for details.",
+     "said": "Dhanyavaad. Kya problem hai, paas mein kya hai, aur kaunsa time theek rahega?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Fridge thanda nahi ho raha, mandir ke paas, kabhi bhi aa jao",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 gave no time we can use (“kabhi bhi aa jao”); offered real openings.",
+     "said": "Main 09:00 rakh sakta hoon ya 16:00 kar sakta hoon. Kaunsa?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "fridge",
+      "problem": "not cooling",
+      "landmark": "near the temple",
+      "time_phrase": "kabhi bhi aa jao",
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=offer_times, route=decision_agent"
+    }
+   ],
+   "L08": [
+    {
+     "input": "text Papa ghar pe nahi hain, main unka beta hoon",
+     "expected": {
+      "status": "booked",
+      "slot": "Dev 11:00"
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Dev 11:00"
+     },
+     "result": "PASS",
+     "reason": "V06 will not be home; ask cancel or reschedule.",
+     "said": "Aap cancel karna chahenge ya time badalna?",
+     "extracted": {
+      "intent": "not_available",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=booked, schedule=Dev 11:00, handoffs=0",
+     "mongo": "decision_logs.action=cancel_or_reschedule, route=decision_agent"
+    }
+   ],
+   "L09": [
+    {
+     "input": "text நாளைக்கு வர வேண்டாம்",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00"
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00"
+     },
+     "result": "PASS",
+     "reason": "V01 may not have meant it, so asked yes or no: wants to cancel? They said: “நாளைக்கு வர வேண்டாம்”",
+     "said": "Kya aap apni 09:00 baje ki visit cancel karna chahte hain? Haan ya nahi boliye.",
+     "extracted": {
+      "intent": "cancel",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=check, route=decision_agent"
+    }
+   ],
+   "L10": [
+    {
+     "input": "text Kal mat aana, parso aana",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V07 asked for parso; ask about releasing tomorrow.",
+     "said": "Is call par doosra din book nahi ho sakta. Kya kal ka 14:00 baje ka slot chhod doon?",
+     "extracted": {
+      "intent": "reschedule",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": "Kal mat aana, parso aana",
+      "requested_window": null,
+      "other_day": "parso",
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=booked, schedule=Asha 14:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_release, route=decision_agent"
+    }
+   ],
+   "L11": [
+    {
+     "input": "text Kya bola? Phir se boliye",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 09:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V01 was not understood; ask once more.",
+     "said": "Maaf kijiye, samajh nahi aaya. Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+     "extracted": {
+      "intent": "unclear",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=booked, schedule=Asha 09:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_again, route=decision_agent"
+    }
+   ],
+   "L12": [
+    {
+     "input": "text Haan haan, bhej do",
+     "expected": {
+      "status": "booked",
+      "slot": "Asha 16:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Asha 16:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V10 details are incomplete; ask once.",
+     "said": "Kripya batayein kaunsa appliance hai, kya kharabi hai, aur paas ki koi jagah.",
+     "extracted": {
+      "intent": "confirm",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hi"
+     },
+     "sql": "visits.status=booked, schedule=Asha 16:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_missing, route=decision_agent"
+    }
+   ],
+   "L13": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 pressed 1; ask for details.",
+     "said": "Thank you. What is the problem, what is nearby, and what time suits you?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 confirmed at 11:00: washing machine, paani nahi nikal rahi, bank ke saamne.",
+     "said": "Aapki visit kal 11:00 baje ke liye confirm ho gayi hai. Aur kuch?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "washing machine",
+      "problem": "paani nahi nikal rahi",
+      "landmark": "bank ke saamne",
+      "time_phrase": "11 baje",
+      "requested_window": "11:00",
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=confirm, route=decision_agent"
+    },
+    {
+     "input": "text Theek hai, par ab dobara call mat karna",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "do_not_call": true
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "do_not_call": true
+     },
+     "result": "PASS",
+     "reason": "V05 asked not to be called again; the visit stays confirmed.",
+     "said": "Understood. We will not call you again. Goodbye. Theek hai. Hum aapko dobara call nahi karenge. Namaste.",
+     "extracted": null,
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=1",
+     "mongo": "decision_logs.action=opt_out, route=human"
+    }
+   ],
+   "L14": [
+    {
+     "input": "key 1",
+     "expected": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "booked",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 pressed 1; ask for details.",
+     "said": "Thank you. What is the problem, what is nearby, and what time suits you?",
+     "extracted": null,
+     "sql": "visits.status=booked, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=ask_details, route=decision_agent"
+    },
+    {
+     "input": "text Washing machine paani nahi nikal rahi, bank ke saamne, 11 baje theek hai",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00",
+      "tickets": 0
+     },
+     "result": "PASS",
+     "reason": "V05 confirmed at 11:00: washing machine, paani nahi nikal rahi, bank ke saamne.",
+     "said": "Aapki visit kal 11:00 baje ke liye confirm ho gayi hai. Aur kuch?",
+     "extracted": {
+      "intent": "give_details",
+      "appliance": "washing machine",
+      "problem": "paani nahi nikal rahi",
+      "landmark": "bank ke saamne",
+      "time_phrase": "11 baje",
+      "requested_window": "11:00",
+      "other_day": null,
+      "question": null,
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=0",
+     "mongo": "decision_logs.action=confirm, route=decision_agent"
+    },
+    {
+     "input": "text Visit ka charge kitna hai, aur UPI chalega?",
+     "expected": {
+      "status": "confirmed",
+      "slot": "Bala 11:00"
+     },
+     "actual": {
+      "status": "confirmed",
+      "slot": "Bala 11:00"
+     },
+     "result": "PASS",
+     "reason": "V05 asked “Visit ka charge kitna hai, aur UPI chalega?”; the FAQ has no answer, so a person will follow up. The visit stays confirmed.",
+     "said": "Yeh jaankari mere paas nahi hai. Hamari team aapko batayegi. Aur kuch?",
+     "extracted": {
+      "intent": "question",
+      "appliance": null,
+      "problem": null,
+      "landmark": null,
+      "time_phrase": null,
+      "requested_window": null,
+      "other_day": null,
+      "question": "price and payment method (UPI)",
+      "urgent": false,
+      "opt_out": false,
+      "language": "hinglish"
+     },
+     "sql": "visits.status=confirmed, schedule=Bala 11:00, handoffs=1",
+     "mongo": "decision_logs.action=answer_and_resume, route=human, faq_entry=NONE"
+    }
+   ]
+  }
+ }
+]

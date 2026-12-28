@@ -1,6 +1,8 @@
 """Runs calls and human resolutions. The CLI, the dashboard and the tests all use these."""
 
 import json
+import re
+import unicodedata
 import uuid
 from contextlib import contextmanager
 from typing import NamedTuple
@@ -10,7 +12,7 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.types import Command
 
 from shramii import config as settings
-from shramii import guardrails, handoffs, llm, mongo, rag, store
+from shramii import guardrails, handoffs, llm, mongo, rag, seed, store
 from shramii.extraction import ExtractionFailed
 from shramii.graph import build_graph
 
@@ -94,13 +96,15 @@ def _waiting(s: Session, thread_id: str) -> bool:
 def start_call(visit_id: str, attempt: int | None = None, session: Session | None = None) -> dict:
     """Start a call, or pick up the one still open. The dashboard and the scripted runner share this.
 
-    status: "waiting", "ended", "suppressed" (opted out), or "held" / "cancelled" when a call cannot help.
+    status: "waiting", "ended", "suppressed" (opted out), "out_of_date" (the demo day is not tomorrow),
+    or "held" / "cancelled" when a call cannot help.
     """
     if session is None:
         with _session() as opened, _trace(f"shramii_call_{visit_id}", visit_id):
             return start_call(visit_id, attempt, opened)
     bookings, graph = session.bookings, session.graph
-    visit, run_id = bookings.visit(visit_id), bookings.demo_run()["run_id"]
+    visit, run = bookings.visit(visit_id), bookings.demo_run()
+    run_id = run["run_id"]
     new_call = False
     if attempt is None:
         last = bookings.last_attempt(visit_id)
@@ -110,6 +114,8 @@ def start_call(visit_id: str, attempt: int | None = None, session: Session | Non
     thread_id = f"{run_id}:{visit_id}:{attempt}"
     call = {"thread_id": thread_id, "visit_id": visit_id, "attempt": attempt, "status": "waiting",
             "agent_says": "", "next_event_id": bookings.next_event_id(thread_id)}
+    if run["service_date"] != seed.tomorrow():
+        return {**call, "status": "out_of_date"}  # every sentence says "tomorrow"
     if visit["do_not_call"] and bookings.event(f"{thread_id}:1") is None:
         return {**call, "status": "suppressed"}  # refused before dialling
     if new_call and visit["status"] in ("held", "cancelled"):
@@ -120,6 +126,14 @@ def start_call(visit_id: str, attempt: int | None = None, session: Session | Non
     if not _waiting(session, thread_id):
         call["status"] = "ended"
     return {**call, "agent_says": graph.get_state(_config(thread_id)).values.get("say", "")}
+
+
+def clean_input(kind: str, value: str) -> tuple[str, str]:
+    """Drop control characters, and read text that is only one phone key as that key."""
+    value = "".join(c for c in value if c in "\n\t" or unicodedata.category(c) != "Cc")
+    if kind == "text" and re.fullmatch(r"[0-9*#]", value.strip()):
+        return "key", value.strip()
+    return kind, value
 
 
 def _turn(s: Session, thread_id: str, event_id: str, replayed: bool) -> dict:
@@ -142,6 +156,7 @@ def send_turn(thread_id: str, event_id: str, kind: str, value: str, session: Ses
     if not event_id.startswith(thread_id + ":"):
         raise ValueError("The event does not belong to this call")
     _, visit_id, attempt = thread_id.split(":")
+    kind, value = clean_input(kind, value)
     if session is None:
         with _session() as opened:
             try:
@@ -187,7 +202,7 @@ def run_call(visit_id: str = "V01", script: list | None = None, model=None, atte
              faq=None, hang_up: bool = False, label: str = "") -> dict:
     """Deliver scripted events to one call attempt, under one trace. A rerun is a replay.
 
-    status is "suppressed" (nothing saved), "failed" (model could not read a reply) or "ok".
+    status is "suppressed" or "out_of_date" (nothing saved), "failed" (model could not read a reply) or "ok".
     hang_up ends the call with silence if the agent's last words were "Anything else?".
     label is added to the trace name.
     """
@@ -200,8 +215,9 @@ def run_call(visit_id: str = "V01", script: list | None = None, model=None, atte
         try:
             with _trace(f"shramii_call_{visit_id}{label}", visit_id) as trace:
                 result["trace_id"] = _trace_id()
-                if start_call(visit_id, attempt, s)["status"] == "suppressed":
-                    return {**result, "status": "suppressed"}
+                refused = start_call(visit_id, attempt, s)["status"]
+                if refused in ("suppressed", "out_of_date"):
+                    return {**result, "status": refused}
                 for number, (kind, value) in enumerate(script, 1):
                     event_id = f"{thread_id}:{number}"
                     turn = send_turn(thread_id, event_id, kind, value, s)

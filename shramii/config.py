@@ -8,6 +8,8 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env", encoding="utf-8")
+if not os.environ.get("LANGSMITH_API_KEY", "").strip():
+    os.environ["LANGSMITH_TRACING"] = "false"  # without a key every upload would only print an error
 
 # PostgreSQL schema and MongoDB database. Tests switch both to their own names.
 NAMESPACE = "shramii"

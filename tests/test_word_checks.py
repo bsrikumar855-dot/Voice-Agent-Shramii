@@ -299,9 +299,16 @@ def test_an_address_is_not_a_time(demo_day):
 
 
 def test_a_bare_number_still_answers_an_offer(demo_day):
-    call = vague_v08(said("confirm", time_phrase="2", requested_window="14:00"))
-    call.send("2", kind="text")
+    call = vague_v08(said("confirm", time_phrase="2 is fine", requested_window="14:00"))
+    call.send("2 is fine")
     assert where("V08") == ("confirmed", "Bala", "14:00")
+
+
+def test_only_a_2_is_key_2_even_after_an_offer(demo_day):
+    """One typed key is that key press, so it asks about cancelling. Nothing changes yet."""
+    call = vague_v08()
+    call.send("2", kind="text")
+    assert call.last["outcome"]["action"] == "check_cancel" and where("V08") == ("booked", "Bala", "14:00")
 
 
 @pytest.mark.parametrize("words", ["Sounds good", "yes please", "perfect"])

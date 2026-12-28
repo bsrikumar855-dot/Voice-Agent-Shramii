@@ -75,9 +75,10 @@ def build_graph(store, model, mongo_db, checkpointer, faq):
         update = {"reply": reply, "details": details, "time": time, "language": language}
         if reply["question"]:
             try:
-                update["faq"] = faq.lookup(reply["question"], language)
+                # Their own words: the AI shortens a question to "price", which finds nothing.
+                update["faq"] = faq.lookup(said, language)
             except Exception as error:  # SPEC section 11: keep the booking, open a non-blocking ticket
-                update["faq"] = {"failed": True, "evidence": {"question": reply["question"], "choice": None,
+                update["faq"] = {"failed": True, "evidence": {"question": said, "choice": None,
                                                               "reason": f"failed: {type(error).__name__}"}}
         return update
 

@@ -60,9 +60,9 @@ Example: "I won't be home tomorrow. Can you come Friday? How much will it cost?"
 
 | # | Situation | Action |
 |---|---|---|
-| 1 | Opt-out | Save `do_not_call` at once, say goodbye, hold the visit, ticket for non-call review |
-| 2 | Burning smell, smoke, sparks, shock, any gas smell or a suspected cooking-gas leak | Stop the routine flow, hold the visit and open an urgent ticket. Use the hazard-specific response below. An AC or fridge gas leak with no smell, LPG, cylinder or stove is a normal repair. |
-| 3 | No answer | First attempt: call once more later. Second: hold, ticket |
+| 1 | Opt-out | Save `do_not_call` at once, say goodbye, hold the visit, ticket for non-call review. A visit already confirmed stays confirmed, and the ticket does not block it |
+| 2 | Any danger to people, such as a burning smell, smoke, sparks, shock, any gas smell or a suspected cooking-gas leak | Stop the routine flow, hold the visit and open an urgent ticket. Use the hazard-specific response below. An AC or fridge gas leak with no smell, LPG, cylinder or stove is a normal repair. |
+| 3 | No answer | First attempt: call once more later. Second: hold, ticket. An unanswered extra call to a confirmed visit changes nothing |
 | 4 | Wrong key | First: repeat the menu. Second: hold, ticket |
 | 5 | "I will not be home" | Withdraw the confirmation. Ask "cancel or reschedule?" once. Still unclear: hold, ticket |
 | 6 | Cancel | Commit the cancellation, offer the freed slot to the waiting list |
@@ -75,12 +75,18 @@ Example: "I won't be home tomorrow. Can you come Friday? How much will it cost?"
 | 13 | Confirmed, details complete | Commit the confirmation |
 | 14 | Missing or unclear details | Ask once. If problem, location or agreed time is still unclear, hold and escalate. An optional landmark can be missing when a verified address is already on file. |
 | 15 | Unrecognised intent | Ask once, then hold and escalate if the customer remains unclear. |
+| 16 | Asks for a person, wrong number or a complaint (`needs_person`) | Hold and open one ticket at once |
+| 17 | Cannot talk now (`call_later`) | First call: queue the one retry, as for no answer. Second: hold, ticket. After a confirmation: change nothing |
 
 - Treat key 2 as the explicit menu cancellation. Before committing, say "I'll cancel your <time> visit. Say no now if that's a mistake." Silence, a clear yes or "cancel" cancels. An objection stops it, including "galti se dab gaya" and "wrong button". Ask any unclear reply once more, then hold. Silence is recorded as `no_answer` but does not count as an unanswered call under rule 3. "Cancel it" in free text cancels at once only as the answer to our own cancel question. Otherwise ask the yes/no question first. Use the actual slot in the acknowledgement after commit. Silence never constitutes a new instruction. Key 1 and key 3 both lead to the detail questions, unless the details are already on file, as for a promoted visit: then key 1 confirms at once. Choose the reply language by script: Devanagari text gets Hindi, and Latin script is never answered in Devanagari.
 - For a burning smell, stop the repair script and flag an urgent human review. Avoid diagnosis or instructions to touch the appliance. For a suspected gas leak, never ask the caller to operate a switch or plug. Use a separate prompt directing the caller away from the hazard and to emergency help from a safe location. See [IndianOil guidance](https://www.iocl.com/General%20Guidelines%20During%20Emergency). Never promise a callback to a customer who opted out. When a rule answers before the AI and the text is in Latin script, say the message in English and then Hinglish. Every hazard message says that a person will review it.
 - **Code checks the customer's own words before any move, cancel or release.** It reads the hour, refusals and "don't cancel" itself. When the words and the model disagree, nothing changes: ask one yes/no question, then hold if still unclear. A confirmation in free text needs a clear yes, a matching time or new details.
+- Text that is only one key (0 to 9, `*` or `#`) is that key press. Control characters are removed.
+- Read am, pm, subah, dopahar, shaam and raat with the hour. A time outside working hours is never a window: offer real openings.
+- After a move or a confirmation, the "asked once" counters start again. A new request for a full time is told it is full, and the current slot stays.
+- If the demo day is not tomorrow, no call starts (`out_of_date`) until the demo is reset.
 - After eight customer turns, key presses included, unresolved cases go to a human. Limit retries per unresolved issue. Always check urgency and opt-out first.
-- Reasons are templates, for example: `V07 moved 14:00 to 16:00: customer chose an open slot after 09:00 was full.`
+- Reasons are written for the person who reads them: what was asked or reported, in the customer's words where it helps, and what happens to the visit. For example: `V07 moved 14:00 to 16:00: customer chose an open slot after 09:00 was full.`
 
 ### Visit status
 
@@ -179,7 +185,8 @@ from typing import Literal
 from pydantic import BaseModel
 
 class CustomerReply(BaseModel):
-    intent: Literal["confirm","cancel","reschedule","not_available","question","opt_out","give_details","unclear"]
+    intent: Literal["confirm","cancel","reschedule","not_available","question","opt_out","give_details","unclear",
+                    "needs_person","call_later"]
     appliance: str | None
     problem: str | None
     landmark: str | None
@@ -212,6 +219,7 @@ Tests must include near-misses. "Jaldi aana" and "जल्दी भेजि�
 - `faq.json` has about 12 entries. Each has an ID, title, English, Hindi and Hinglish answers and a `covers` note.
 - Index the mock bilingual FAQ once. Use `embeddinggemma-2` through Sarvam's documented `/v2/embeddings` API, called directly by the adapter in `llm.py`. Check for 768 finite values per vector. Format documents as `title: <title> | text: <passage>` and queries as `task: search result | query: <question>`. Ensure prefixes are added exactly once. Use cosine similarity in memory and retrieve three IDs. Verify the adapter on the target machine before depending on a particular wrapper.
 - If `embeddinggemma-2` returns 404 or fails, record the failure and use `fastembed` with `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 values per vector), without the Gemma prefixes, after testing retrieval. Record which provider was used. Never claim that a hosted call succeeded on the strength of a fallback.
+- Search with the customer's own words, not the model's summary of the question. Measure questions both on their own and asked inside a call.
 - Give LangChain the question and three retrieved entries. Select an ID or `NONE`. Reject any other ID. The model decides from the retrieved entries and their `covers` notes; there are no keyword rules for price questions. Read the stored answer in the appropriate language only when the chosen entry covers the question. If coverage is uncertain, abstain, open a non-blocking ticket and resume the pending booking step.
 - The mock inspection price is Rs 299 and excludes repairs. Give it only for an explicit visit or inspection fee question. Total cost, repair quotes, part prices and ambiguous cost requests are outside scope. Return `NONE` for those, even when the fee entry ranks first. Include an English, Hindi and Hinglish near-miss for each kind of price question.
 - Score retrieval and final answers separately. Use 12 answerable questions across the three language styles. Target 11/12 or better for top-three recall and final answer accuracy. Separately test at least six unanswerable questions. Require all total-repair-cost variations to abstain. Record actual counts and inspect every miss.
@@ -283,7 +291,7 @@ Also test the unresolved versions: case 3 with no clear answer, and case 4 that 
 | Rules | Every row in section 4, guardrail matches and near-misses | Nothing |
 | Database | Concurrent moves, replay before and after commit, waitlist promotion and delayed log delivery | PostgreSQL and an unavailable or stubbed log sink |
 | Flow | All 8 cases, full day, handoff resume after restart and MongoDB recovery | Both databases and scripted model |
-| Live | Same 8 cases with real model access, 15 extraction samples and the FAQ set | Both databases, Sarvam key and LangSmith |
+| Live | Same 8 cases with real model access, 14 edge cases, 15 extraction samples and the FAQ set | Both databases, Sarvam key and LangSmith |
 
 - From a clean seed, send three requests at once for the two open 16:00 slots. Exactly two win and the third keeps its original slot. Replay the winning and losing events. No extra promotion may occur.
 - Keep `PostgresSaver` and one resume-after-restart test.

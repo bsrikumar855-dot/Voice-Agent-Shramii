@@ -140,3 +140,15 @@ def test_the_evidence_shows_the_longest_saved_call(demo_day):
     runner.run_call("V08", script=[("key", "7"), ("key", "1"), ("key", "1")], model=ScriptedModel())
     shown = views.evidence()["call"]
     assert shown["visit_id"] == "V08" and len(shown["turns"]) == 3
+
+
+def test_an_old_demo_day_asks_for_a_reset(app, monkeypatch):
+    from shramii import seed
+
+    page = app()
+    day_after = seed.tomorrow() + seed.timedelta(days=1)
+    monkeypatch.setattr(seed, "tomorrow", lambda: day_after)
+    page = call(page, "V01")
+    assert any("not tomorrow any more" in w.value for w in page.warning)
+    page = call(click(page, "Yes, reset"), "V01")
+    assert spoken(page)[0].startswith("Press 1")

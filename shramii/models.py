@@ -6,7 +6,8 @@ from pydantic import BaseModel, model_validator
 
 
 class CustomerReply(BaseModel):
-    intent: Literal["confirm", "cancel", "reschedule", "not_available", "question", "opt_out", "give_details", "unclear"]
+    intent: Literal["confirm", "cancel", "reschedule", "not_available", "question", "opt_out", "give_details", "unclear",
+                    "needs_person", "call_later"]
     appliance: str | None
     problem: str | None
     landmark: str | None
@@ -23,5 +24,5 @@ class CustomerReply(BaseModel):
         # A window without time words is fine ("yes" to an offer): decision.check_time tests it
         # against what the customer actually said.
         if self.intent == "question" and not self.question:
-            raise ValueError("intent 'question' needs a question")
+            self.intent = "unclear"  # "say that again" comes back this way: ask again, do not reject it
         return self

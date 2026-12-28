@@ -36,6 +36,9 @@ def demo(visit_id: str) -> int:
 
     result = runner.run_call(visit_id)
     print(f"Thread {result['thread_id']}")
+    if result["status"] == "out_of_date":
+        print("This demo day is not tomorrow any more. Run: python -m shramii.cli seed")
+        return 1
     if result["status"] == "suppressed":
         print("Suppressed: this customer asked not to be called. Nothing was saved.")
         return 0
@@ -184,7 +187,10 @@ def main(argv: list[str] | None = None) -> int:
     resolve_cmd.add_argument("action")
     commands.add_parser("retry-logs", help="send pending MongoDB records")
     faq_cmd = commands.add_parser("faq-eval", help="live FAQ gate, added to docs/faq_results.md")
+    faq_cmd.add_argument("--in-call", action="store_true", help="send each question through the detail agent first")
     faq_cmd.add_argument("--holdout", action="store_true", help="the untuned question set")
+    edge_cmd = commands.add_parser("edge-eval", help="live edge cases, saved in docs/edge_cases_raw.json")
+    edge_cmd.add_argument("label", help="a name for this run, such as before or after")
     commands.add_parser("traces", help="two LangSmith traces: a live V07 call and a labelled timeout")
     commands.add_parser("evaluate", help="scenarios scripted, then live 3 times, added to docs/results_raw.md")
     commands.add_parser("extract-eval", help="live extraction samples, added to docs/extraction_results.md")
@@ -216,15 +222,18 @@ def main(argv: list[str] | None = None) -> int:
             return tickets()
         if args.command == "resolve":
             return resolve(args.handoff_id, args.action)
-        if args.command in ("faq-eval", "extract-eval", "evaluate", "traces"):
+        if args.command in ("faq-eval", "extract-eval", "evaluate", "traces", "edge-eval"):
             from shramii import evaluate
+
+            if args.command == "edge-eval":
+                return evaluate.edge_cases(args.label)
 
             if args.command == "traces":
                 return evaluate.traces()
 
             if args.command == "evaluate":
                 return evaluate.scenarios()
-            return evaluate.faq(args.holdout) if args.command == "faq-eval" else evaluate.samples()
+            return evaluate.faq(args.holdout, args.in_call) if args.command == "faq-eval" else evaluate.samples()
         return retry_logs()
     except Exception as error:
         print(f"ERROR {type(error).__name__}: {config.redact(error)}", file=sys.stderr)

@@ -230,9 +230,11 @@ def test_guardrail_near_misses(text):
     assert not any(guardrails.check(text).values())
 
 
-def test_cross_field_check_rejects_a_question_intent_without_a_question():
+def test_a_question_with_no_question_in_it_is_unclear():
+    """Seen live for "say that again": rejecting it twice put the visit on hold."""
+    assert reply(intent="question", question=None).intent == "unclear"
     with pytest.raises(ValidationError):
-        reply(intent="question", question=None)
+        reply(intent="something else")
 
 
 def test_model_is_tried_twice_in_total():

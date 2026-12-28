@@ -7,7 +7,7 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from shramii import config, extraction, llm, rag
+from shramii import config, extraction, llm, rag, replies
 from shramii.day import Scripted
 
 DOCS = config.ROOT / "docs"
@@ -36,17 +36,23 @@ def _append_run(path, title: str, body: list[str]) -> int:
     return number
 
 
-def faq(holdout: bool = False) -> int:
+def faq(holdout: bool = False, in_call: bool = False) -> int:
     """The section 8 gate: 11 of 12 in the top three, 11 of 12 answers, no repair price ever answered.
 
     The holdout is a smaller set that was never used for tuning. It has no pass mark.
+    in_call sends each question the way a call does: the detail agent must first see that it is a question.
     """
     source = "faq_holdout.json" if holdout else "faq_eval.json"
     data, search = _load(source), rag.Faq()
     cases = data["answerable"] + [{**case, "expect": rag.NONE} for case in data["unanswerable"]]
 
+    model = llm.chat_model() if in_call else None
+
     def ask(case):
         try:
+            if in_call and not extraction.extract(model, case["question"], replies.TEXT["anything_else"]["en"],
+                                                  "11:00", []).question:
+                return {"top": [], "choice": "NOT SEEN", "reason": "the detail agent did not see a question", "provider": None}
             return search.lookup(case["question"], case["language"])["evidence"]
         except Exception as error:
             return {"top": [], "choice": "ERROR", "reason": f"{type(error).__name__}: {config.redact(error)[:120]}",
@@ -62,7 +68,7 @@ def faq(holdout: bool = False) -> int:
     repair = [e["choice"] == rag.NONE for c, e in unanswerable if c["kind"] == "repair_cost"]
     passed = in_top >= 11 and correct >= 11 and all(repair)
     summary = [
-        f"{'Holdout, no gate' if holdout else 'Gate: **' + ('PASS' if passed else 'FAIL') + '**'}. Questions: {source}. Embeddings: {', '.join({str(e['provider']) for _, e in results})}. "
+        f"{'Holdout, no gate' if holdout else 'Gate: **' + ('PASS' if passed else 'FAIL') + '**'}. Questions: {source}{', asked inside a call' if in_call else ''}. Embeddings: {', '.join({str(e['provider']) for _, e in results})}. "
         f"Model: {llm.CHAT_MODEL}.", "",
         f"- Right entry in the top three: {in_top}/{len(answerable)}",
         f"- Right final answer: {correct}/{len(answerable)}",
@@ -199,18 +205,23 @@ def _play(scenario: dict, live: bool) -> list[dict]:
     return rows
 
 
-def _round(name: str, number: int) -> dict:
+def _key(scenario: dict) -> str:
+    """Edge cases have a name, because several of them share a visit."""
+    return scenario.get("name", scenario["id"])
+
+
+def _round(name: str, number: int, planned: list[dict] | None = None) -> dict:
     """Runs in its own process, on its own schema, so rounds cannot touch each other or the demo."""
     if name == "scripted":
         os.environ["LANGSMITH_TRACING"] = "false"
     config.NAMESPACE = f"shramii_eval_{number}"
     results = {}
-    for scenario in _load("scenarios.json")["scenarios"]:
+    for scenario in planned or _load("scenarios.json")["scenarios"]:
         try:
-            results[scenario["id"]] = _play(scenario, live=name != "scripted")
+            results[_key(scenario)] = _play(scenario, live=name != "scripted")
         except Exception as error:
             note = f"{type(error).__name__}: {config.redact(error)[:200]}"
-            results[scenario["id"]] = [{"input": f"{t['kind']} {t['value']}".strip(), "expected": t["expect"],
+            results[_key(scenario)] = [{"input": f"{t['kind']} {t['value']}".strip(), "expected": t["expect"],
                                         "actual": note, "result": "UNTESTED", "reason": "-", "sql": "-", "mongo": "-"}
                                        for t in scenario["turns"]]
     return results
@@ -284,6 +295,33 @@ def scenarios() -> int:
     print("\n".join(head))
     print(f"written as run {number} in docs/results_raw.md; summary updated in docs/results.md")
     return 0 if clean else 1
+
+
+# Live edge cases: one run before a round of fixes and one after, side by side
+
+EDGE_RAW = DOCS / "edge_cases_raw.json"
+
+
+def edge_cases(label: str) -> int:
+    """Run data/edge_cases_live.json once with the live model and save it under this label."""
+    planned = _load("edge_cases_live.json")["scenarios"]
+    parts = [planned[n::4] for n in range(4)]
+    with ProcessPoolExecutor(4) as pool:
+        found = {k: v for part in pool.map(_round, ["live"] * 4, range(10, 14), parts) for k, v in part.items()}
+    runs = json.loads(EDGE_RAW.read_text(encoding="utf-8")) if EDGE_RAW.exists() else []
+    runs.append({"label": label, "when": _now(), "results": {_key(s): found[_key(s)] for s in planned}})
+    EDGE_RAW.write_text(json.dumps(runs, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    for s in planned:
+        rows = found[_key(s)]
+        print(f"{_verdict(rows):8} {_key(s)} {s['title']}")
+        for row in rows:
+            if row["result"] != "PASS" or row is rows[-1]:
+                print(f"         {row['input']!r} -> {row['sql']}\n         says: {row.get('said')}")
+            if row["result"] != "PASS":
+                print(f"         expected {row['expected']}\n         actual   {row['actual']}\n         model    {row.get('extracted')}")
+    passed = sum(_verdict(rows) == "PASS" for rows in found.values())
+    print(f"{passed}/{len(planned)} passed; saved as {label!r} in docs/edge_cases_raw.json")
+    return 0 if passed == len(planned) else 1
 
 
 # Two traces for reviewers: one good call and one labelled failure
