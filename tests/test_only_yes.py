@@ -5,6 +5,7 @@ The scripted AI reads every reply as agreement, because the code must catch it.
 
 import pytest
 from test_cases import Call, said, tickets, where
+from test_word_checks import offered_v07
 
 from shramii import words
 
@@ -124,3 +125,27 @@ def test_a_request_with_more_in_it_is_asked_once(demo_day):
     assert where("V04")[0] == "booked" and call.last["outcome"]["action"] == "check"
     call.send("yes")
     assert where("V04")[0] == "cancelled"
+
+
+# The word set for a yes also held "keep it" and "confirm", so "haan visit rakho" cancelled the visit
+KEEP = ["haan rakho", "haan rakh lo", "haan visit rakho", "haan visit confirm rakho", "ok rakhiye", "haan confirm",
+        "ok confirm", "yes confirm it", "haan confirm hai", "haan confirm karo", "theek hai rakh do", "हाँ रखिए",
+        "haan visit chahiye", "haan chahiye"]
+
+
+@pytest.mark.parametrize("text", KEEP)
+@pytest.mark.parametrize("question", QUESTIONS)
+def test_keeping_the_visit_never_cancels_or_releases(demo_day, question, text):
+    call = QUESTIONS[question](said("cancel"))
+    call.send(text, kind="text")
+    assert where("V04") == ("booked", "Asha", "11:00") and tickets("V04") == []
+    assert call.last["call_open"]
+
+
+@pytest.mark.parametrize("text", ["haan", "haan chahiye", "haan rakho", "haan confirm", "yes please", "theek hai"])
+def test_the_same_words_are_a_yes_to_a_time(demo_day, text):
+    call = offered_v07(said("unclear"), said("unclear"))
+    call.send("Sounds good")
+    assert call.last["outcome"]["reason_code"] == "check_time"  # "do you want 16:00? yes or no"
+    call.send(text, kind="text")
+    assert where("V07") == ("confirmed", "Bala", "16:00")

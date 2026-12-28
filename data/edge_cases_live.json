@@ -529,6 +529,31 @@
      }
     }
    ]
+  },
+  {
+   "name": "L22",
+   "id": "V04",
+   "title": "Keeps the visit at the cancel question",
+   "turns": [
+    {
+     "kind": "text",
+     "value": "Fridge pehle hi theek ho gaya, aane ki zaroorat nahi",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Haan visit rakho",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 11:00",
+      "tickets": 0
+     }
+    }
+   ]
   }
  ]
 }

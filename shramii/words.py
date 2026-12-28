@@ -148,13 +148,17 @@ _YES = re.compile(r"\b(haan|haa|ha|han|haanji|yes|yeah|yep|yup|ok|okay|sure|ji|b
 _YES_WORDS = set(normalise("""
     haan haa ha han haanji yes yeah yep yup ok okay sure ji bilkul theek thik sahi correct fine done perfect great
     chalega chalegi hai he woh wo yeh ye hi kar karo kardo do de dijiye dijiyega chhod chhodo chod please it that
-    this is i am absolutely of course release rakh rakho rakhiye lo confirm chahiye bhai sir madam thanks thank you
-    dhanyavaad kal ka ko slot visit
-    हाँ हां जी ठीक सही है चलेगा कर दो दीजिए छोड़ छोड वह वो यह रख रखो रखिए बिल्कुल धन्यवाद कल का को
+    this is i am absolutely of course release bhai sir madam thanks thank you dhanyavaad
+    हाँ हां जी ठीक सही है चलेगा कर दो दीजिए छोड़ छोड वह वो यह बिल्कुल धन्यवाद
+""").split())
+# These agree to a time, but never to cancelling: "haan visit rakho" means keep it.
+_KEEP_WORDS = _YES_WORDS | set(normalise("""
+    rakh rakho rakhiye lo confirm chahiye kal ka ko slot visit रख रखो रखिए चाहिए कल का को
 """).split())
 # With "cancel", these also make a plain request: "main visit cancel karna chahta hoon".
 _REQUEST_WORDS = _YES_WORDS | set(normalise("""
     i want to my the just mujhe main meri mera apni karna karni karwana dena chahta chahti hoon hun hu
+    kal ka ko slot visit कल का को
     मुझे मैं मेरी मेरा अपनी करना करनी करवाना देना चाहता चाहती हूँ हूं विज़िट
 """).split())
 _WORD = re.compile(r"[\w'\u0900-\u097f]+")
@@ -190,10 +194,14 @@ def is_clear_yes(text: str) -> bool:
     return not is_plain_no(text) and any(_YES.search(c) and not _ANY_NO.search(c) for c in _clauses(text))
 
 
-def is_only_yes(text: str) -> bool:
-    """A yes and nothing else. A yes word inside another sentence must not cancel a visit."""
+def is_only_yes(text: str, keeping: bool = False) -> bool:
+    """A yes and nothing else. A yes word inside another sentence must not cancel a visit.
+
+    keeping=True is for a question about a time, where "haan rakho" and "ok confirm" are also a yes.
+    """
     said = normalise(text)
-    return "?" not in said and is_clear_yes(text) and set(_WORD.findall(said)) <= _YES_WORDS
+    return "?" not in said and is_clear_yes(text) and set(_WORD.findall(said)) <= (
+        _KEEP_WORDS if keeping else _YES_WORDS)
 
 
 def names_cancel(text: str) -> bool:
@@ -232,9 +240,12 @@ def says_away(text: str) -> bool:
     return bool(_AWAY.search(normalise(text)))
 
 
+def wants_to_keep(text: str) -> bool:
+    return bool(_KEEP.search(normalise(text))) and not asks_to_cancel(text)
+
+
 def declines_release(text: str) -> bool:
-    lowered = normalise(text)
-    return is_plain_no(text) or refuses_cancel(text) or bool(_KEEP.search(lowered) and not asks_to_cancel(text))
+    return is_plain_no(text) or refuses_cancel(text) or wants_to_keep(text)
 
 
 def reply_language(text: str, model_language: str | None, current: str) -> str:

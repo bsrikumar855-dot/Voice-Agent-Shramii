@@ -296,12 +296,11 @@ def _answer_check(t: _Turn) -> Decision:
     if len(wanted) == 1:
         return t.with_window(wanted.pop())
     if change in ("cancel", "release"):
-        if words.refuses_cancel(said) or words.is_plain_no(said) or (
-                change == "release" and words.declines_release(said)):
+        if words.declines_release(said):  # "no", "don't cancel" or "haan visit rakho"
             return t.kept() if change == "cancel" else t.keep_tomorrow()
         if words.is_only_cancel(said) or words.is_only_yes(said):
             return t.release() if change == "release" else t.cancel("the customer said yes when asked")
-    elif words.is_only_yes(said):
+    elif words.is_only_yes(said, keeping=True):
         return t.with_window(t.check["window"] if change == "time" else t.current)
     if (words.is_clear_yes(said) or words.names_cancel(said)) and t.first_time("check_unclear"):
         # "haan? kya bola?" or "cancel matlab kya": ask once more
@@ -313,7 +312,7 @@ def _cancel_check(t: _Turn, new_time: bool) -> Decision | None:
     """After key 2. Silence is handled in _silence. None means: go on to the scheduling rules."""
     said = t.value
     wants_time = new_time or t.reply.get("intent") == "reschedule"
-    objects = (words.refuses_cancel(said) or words.is_mistake(said)
+    objects = (words.refuses_cancel(said) or words.is_mistake(said) or words.wants_to_keep(said)
                or (words.is_plain_no(said) and not words.names_cancel(said)))
     if objects and not wants_time:
         return t.kept()

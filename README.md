@@ -196,7 +196,7 @@ Sarvam may refuse some requests. Put `.\.venv\Scripts\python.exe -m` in front:
 | `shramii.cli faq-eval` | 24 FAQ questions. `--in-call` asks them the way a caller would; `--holdout` uses 12 more that were never used for tuning | [faq_results.md](docs/faq_results.md) |
 | `shramii.cli extract-eval` | 15 sentences, scored field by field | [extraction_results.md](docs/extraction_results.md) |
 
-`shramii.cli edge-eval <label>` runs the 21 extra situations in [docs/edge_cases.md](docs/edge_cases.md).
+`shramii.cli edge-eval <label>` runs the 22 extra situations in [docs/edge_cases.md](docs/edge_cases.md).
 
 The FAQ questions and the 15 sentences were committed before the search code, in commit `609a52b`, and
 have not been edited since.
@@ -210,6 +210,8 @@ For the other commands, run `.\.venv\Scripts\python.exe -m shramii.cli --help`.
   then handing over is the safety net.
 - **Invented details.** If the AI invents appliance details the customer never gave, a visit could be
   confirmed without a clear yes.
+- **A question that names a time.** "4 baje kyun?" ("why 4?") can be taken as choosing an offered 16:00, if the
+  AI also reads it that way.
 - **Questions that do not sound like one.** "Can my neighbour's child open the door for you?" was read as
   "I will not be home", so the FAQ was never searched.
 - **Two questions at once.** The FAQ search gives one answer or none, so "What is the fee, and do you take
