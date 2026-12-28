@@ -1,5 +1,6 @@
 """Read-only queries for the dashboard and the command line. Nothing here changes a booking."""
 
+import json
 import re
 
 import psycopg
@@ -38,6 +39,10 @@ def grid(rows: list[dict]) -> dict[str, dict[str, str]]:
 def starting_grid() -> dict[str, dict[str, str]]:
     names = dict(TECHNICIANS)
     return {names[t]: {w: f"{v} booked" if v else "open" for w, v in zip(WINDOWS, visits)} for t, visits in GRID.items()}
+
+
+def changed_slots(before: dict | None, after: dict) -> set[tuple[str, str]]:
+    return {(name, window) for name, row in after.items() for window, now in row.items() if before and before[name][window] != now}
 
 
 def changes(before: dict, after: dict) -> list[str]:
@@ -98,6 +103,12 @@ def results() -> dict:
 
     runs = read_runs()
     return runs[-1] if runs else {"title": None, "rows": []}
+
+
+def case_script(visit_id: str) -> dict | None:
+    """The test case for this visit, so a reviewer can play it by hand. Promoted visits have none."""
+    cases = json.loads((config.ROOT / "data" / "scenarios.json").read_text(encoding="utf-8"))["scenarios"]
+    return next((case for case in cases if case["id"] == visit_id), None)
 
 
 def evidence() -> dict:

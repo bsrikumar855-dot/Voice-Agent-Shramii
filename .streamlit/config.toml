@@ -10,3 +10,26 @@ toolbarMode = "minimal"
 
 [runner]
 magicEnabled = false
+
+# One light theme: the desk is used in a lit office. The rest of the look is in shramii/dashboard.css.
+[theme]
+base = "light"
+primaryColor = "#5c1f78"
+backgroundColor = "#f7f2ee"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#26122b"
+borderColor = "#cfc4d3"
+showWidgetBorder = true
+baseRadius = "0.5rem"
+headingFontWeights = [800, 750, 700]
+headingFontSizes = ["2.4rem", "1.45rem", "1.1rem"]
+dataframeHeaderBackgroundColor = "#efe8fa"
+codeBackgroundColor = "#ffffff"
+blueBackgroundColor = "#efe8fa"
+blueTextColor = "#26122b"
+greenBackgroundColor = "#d9f0df"
+greenTextColor = "#12512a"
+yellowBackgroundColor = "#ffe9bf"
+yellowTextColor = "#6b4200"
+redBackgroundColor = "#fbdcd9"
+redTextColor = "#8c1d18"

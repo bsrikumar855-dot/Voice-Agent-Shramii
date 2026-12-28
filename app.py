@@ -6,16 +6,21 @@
 import time
 import uuid
 
-import pandas as pd
 import streamlit as st
 
-from shramii import day, replies, runner, seed, views
-from shramii.labels import ACTIONS, CALL_REFUSED, COLOURS, LANGUAGES, STATUS, UNDERSTOOD, WANTS
+from shramii import config, day, replies, runner, seed, views
+from shramii import page_parts as parts
+from shramii.labels import ACTIONS, CALL_REFUSED, KEYS, SLIP, STATUS
+
+SECTIONS = {"Call simulator": ":material/call:", "Schedule": ":material/calendar_month:", "Human review": ":material/person:",
+            "Evaluation": ":material/fact_check:"}
+AGENT, CUSTOMER, WARN = ":material/support_agent:", ":material/person:", ":material/warning:"
 
 
 def attempt(action, *args):
-    """Run one action. A failure becomes one plain sentence."""
-    st.session_state.pop("problem", None)
+    """Run one action. A failure becomes one plain sentence. Messages about the last action are out of date now."""
+    for message in ("problem", "notice", "resolved"):
+        st.session_state.pop(message, None)
     try:
         return action(*args)
     except Exception as error:
@@ -29,7 +34,7 @@ def fresh_start(action) -> dict | None:
     """Run an action that reloads the demo, and forget everything the page showed before."""
     result = attempt(action)
     if result:
-        for key in ("call", "resolved", "refused", "evidence", "notice"):
+        for key in ("call", "resolved", "refused", "evidence", "notice", "last_grid"):
             st.session_state.pop(key, None)
     return result
 
@@ -62,7 +67,7 @@ def start_call(visit_id: str):
     st.session_state.pop("refused", None)
     call = attempt(runner.start_call, visit_id)
     if call and call["status"] in CALL_REFUSED:
-        st.session_state["refused"] = CALL_REFUSED[call["status"]]
+        st.session_state["refused"] = (visit_id, CALL_REFUSED[call["status"]])
         if call["status"] == "out_of_date":
             st.session_state["asking"] = "reset"
         st.session_state.pop("call", None)
@@ -97,216 +102,233 @@ def resolve(ticket: dict, action: str, event_id: str):
 
 # Drawing helpers
 
-def words(cell: str) -> str:
-    """ "V07 confirmed" becomes "V07: Confirmed"."""
-    visit_id, _, status = cell.rpartition(" ")
-    return f"{visit_id}: {STATUS[status]}" if visit_id else STATUS[status]
-
-
-def draw_grid(grid: dict, compare_with: dict | None = None):
-    table = {tech: {w: words(cell) + (" (changed)" if compare_with and compare_with[tech][w] != cell else "")
-                    for w, cell in row.items()} for tech, row in grid.items()}
-
-    def colour(cell: str) -> str:
-        shade = next((c for name, c in COLOURS.items() if name in cell), None)
-        style = f"background-color: {shade}; color: #1f2328;" if shade else ""
-        return style + ("font-weight: 700;" if "(changed)" in cell else "")
-
-    st.table(pd.DataFrame(table).T.style.map(colour))
-
-
-def draw_conversation(turns: list[dict], opening: bool = True):
-    if opening:
-        st.chat_message("assistant").write(replies.MENU)
+def draw_conversation(turns: list[dict]):
+    st.chat_message("assistant", avatar=AGENT).write(replies.MENU)
     for turn in turns:
         if turn["kind"] == "human_resolution":
             continue
         heard = {"key": f"Pressed {turn['value']}", "no_answer": "(no answer, or hung up)"}.get(turn["kind"], turn["value"])
-        st.chat_message("user").text(heard)
+        st.chat_message("user", avatar=CUSTOMER).text(heard)
         if turn["outcome"]["reply"]:
-            st.chat_message("assistant").write(turn["outcome"]["reply"])
+            st.chat_message("assistant", avatar=AGENT).write(turn["outcome"]["reply"])
 
 
-def draw_understanding(turn: dict):
-    reply, outcome = turn["extracted"], turn["outcome"]
-    st.markdown("**What the AI understood**")
-    if reply:
-        shown = {"The customer wants to": WANTS[reply["intent"]]}
-        shown |= {label: reply[name] for name, label in UNDERSTOOD.items() if reply[name]}
-        shown |= {"Language": LANGUAGES[reply["language"]]}
-        shown |= {"Danger reported": "Yes"} if reply["urgent"] else {}
-        shown |= {"Asked for no more calls": "Yes"} if reply["opt_out"] else {}
-        st.table(pd.DataFrame({"": shown.values()}, index=shown.keys()))
-    elif outcome["action"] == "failed":
-        st.write("The AI could not read this reply, so a person will.")
-    elif turn["kind"] == "text":
-        st.write("Not sent to the AI. The safety rules matched the customer's words first.")
-    else:
-        st.write("Not needed: this was a key press or silence.")
+def draw_board(today: dict, chosen: str | None = None, talking: bool = False):
+    """Tomorrow's schedule. It stays beside the call and the tickets, so a change is seen as it happens."""
+    st.header(f"Tomorrow, {today['service_date']:%d %B %Y}", anchor=False)
+    st.html(parts.tally(today["counts"]))
+    st.html(parts.board(today["grid"], start=views.starting_grid(), chosen=chosen, talking=talking,
+                        just_changed=today["just_changed"]))
 
-    faq = outcome.get("faq")
+
+def draw_last_turn(turn: dict):
+    outcome, faq = turn["outcome"], turn["outcome"].get("faq")
+    st.header("After the last reply", anchor=False)
+    st.subheader("Decision", anchor=False)
+    st.html(parts.decided(outcome))
+    st.subheader("What the AI understood", anchor=False)
+    st.html(parts.understood(turn))
     if faq:
-        st.markdown("**FAQ entry used**")
-        st.write(faq["choice"] if faq["choice"] not in (None, "NONE") else "None. A person will follow up.")
-        st.caption(faq["reason"])
-    st.markdown("**Decision**")
-    st.text(outcome["reason"])
-    for ticket in outcome["tickets"]:
-        blocking = "The visit waits for a person." if ticket["blocks_visit"] else "The visit is not blocked."
-        st.write(f"Ticket opened ({ticket['priority']}). {blocking}")
+        st.subheader("FAQ entry used", anchor=False)
+        st.html(parts.facts({"Entry": faq["choice"] if faq["choice"] not in (None, "NONE") else "None. A person will follow up.",
+                             "Why": faq["reason"]}))
     with st.expander("Raw JSON"):
-        st.json({"ai_reply": reply, "outcome": outcome})
+        st.json({"ai_reply": turn["extracted"], "outcome": outcome})
+
+
+def draw_controls(call: dict):
+    """The customer's side of the call: keys, silence, or free text."""
+    event_id = call["next_event_id"]
+    common = (call["thread_id"], event_id)
+    with st.container(key="keypad", horizontal=True, gap="small"):
+        for key, label in KEYS.items():
+            st.button(label, on_click=send, args=(*common, "key", key), key=f"key {key} {event_id}")
+        st.button("No answer / hang up", icon=":material/call_end:", on_click=send, args=(*common, "no_answer", ""),
+                  key=f"silence {event_id}")
+    with st.form(f"form {event_id}", border=False):
+        with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
+            st.text_input("What the customer says", key=f"text {event_id}", placeholder="English, Hindi or Hinglish")
+            st.form_submit_button("Send", type="primary", on_click=send, args=(*common, "text"))
+    st.html('<p class="thinking" role="status">The agent is answering</p>')  # shown by the stylesheet while a turn runs
 
 
 # Sections
 
-def call_simulator():
-    visits = views.visits_to_call()
-    pick, button = st.columns([3, 1], vertical_alignment="bottom")
-    visit_id = pick.selectbox("Visit", list(visits), format_func=lambda v: f"{v}, {visits[v]['name']}", key="visit")
-    button.button("Start call", on_click=start_call, args=(visit_id,), type="primary", key="start")
-    now = visits[visit_id]
-    st.caption(f"{visit_id} now: {STATUS[now['status']]}" + (f", {now['window']}" if now["window"] else ", no slot"))
-    if st.session_state.get("refused"):
-        st.warning(st.session_state["refused"])
-    call = st.session_state.get("call")
-    if not call:
-        st.info("Pick a visit and press Start call.")
-        return
-
-    turns = views.conversation(call["thread_id"])
-    left, right = st.columns([3, 2], gap="large")
-    with left:
-        st.markdown(f"**Call with {call['visit_id']}, attempt {call['attempt']}**")
-        draw_conversation(turns)
-        if call["status"] == "waiting":
-            event_id = call["next_event_id"]
-            common = (call["thread_id"], event_id)
-            columns = st.columns([1, 1, 1, 1, 3])
-            for column, key in zip(columns, "1237"):
-                column.button(key, on_click=send, args=(*common, "key", key), key=f"key {key} {event_id}")
-            columns[4].button("No answer / hang up", on_click=send, args=(*common, "no_answer", ""), key=f"silence {event_id}")
-            with st.form(f"form {event_id}", border=False):
-                st.text_input("What the customer says", key=f"text {event_id}", placeholder="English, Hindi or Hinglish")
-                st.form_submit_button("Send", on_click=send, args=(*common, "text"))
+def call_simulator(today: dict):
+    visits, call = views.visits_to_call(), st.session_state.get("call")
+    turns = views.conversation(call["thread_id"]) if call else []
+    left, right = st.columns([9, 11], gap="small")
+    with left.container(key="panel_call"):
+        with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
+            visit_id = st.selectbox("Visit to call", list(visits), format_func=lambda v: f"{v}, {visits[v]['name']}", key="visit")
+            st.button("Start call", icon=":material/call:", on_click=start_call, args=(visit_id,), key="start",
+                      type="secondary" if call and call["status"] == "waiting" else "primary")
+        now = visits[visit_id]
+        st.caption(f"{visit_id} now: {STATUS[now['status']]}" + (f", {now['window']}" if now["window"] else ", no slot"))
+        about, why = st.session_state.get("refused", (None, ""))
+        if about == visit_id:
+            st.warning(why, icon=WARN)
+        if call:
+            st.header(f"Call with {call['visit_id']}, attempt {call['attempt']}", anchor=False)
+            with st.container(key="transcript", height=380, autoscroll=True):
+                draw_conversation(turns)
+            if call["status"] == "waiting":
+                draw_controls(call)
+            else:
+                st.info("The call has ended. Pick a visit to call next.")
         else:
-            st.info("The call has ended.")
-    with right:
+            st.html(parts.empty("No call yet", "Press Start call. The agent reads its menu, and you answer as the customer with a "
+                                "key or in your own words. The board changes as you talk.", icon="headset_mic"))
+        st.html(parts.steps(views.case_script(call["visit_id"] if call else visit_id)) or "<span></span>")
+    with right.container(key="panel_board"):
+        talking = bool(call and call["status"] == "waiting")
+        draw_board(today, chosen=call["visit_id"] if talking else visit_id, talking=talking)
         if turns:
-            draw_understanding(turns[-1])
+            draw_last_turn(turns[-1])
 
 
 def schedule(today: dict):
     start = views.starting_grid()
-    st.subheader("Before the calls")
-    draw_grid(start)
-    st.subheader("Now")
-    draw_grid(today["grid"], compare_with=start)
-    left, right = st.columns(2, gap="large")
-    with left:
-        st.subheader("Waiting list")
-        st.table(pd.DataFrame([{"Customer": w["waitlist_id"], "Accepts": w["accepts"], "Status": w["status"].title(),
-                                "Reason": w["reason"] or "Waiting for a slot"} for w in today["waitlist"]]).set_index("Customer"))
-    with right:
-        st.subheader("Send a technician")
+    places = {r["visit_id"]: r["landmark"] for r in today["rows"] if r["visit_id"]}
+    left, right = st.columns(2, gap="small")
+    with left.container(key="panel_before"):
+        st.header("Before the calls", anchor=False)
+        st.html(parts.board(start, tall=True, caption="Schedule before the calls"))
+    with right.container(key="panel_now"):
+        st.header("Now", anchor=False)
+        st.html(parts.board(today["grid"], start=start, just_changed=today["just_changed"], places=places,
+                            tall=True, caption="Schedule now"))
+    st.html(parts.tally(today["counts"]))
+    left, right = st.columns(2, gap="small")
+    with left.container(key="panel_send"):
+        st.header("Send a technician", anchor=False)
         st.caption("Confirmed visits only")
         rows = [{"Technician": r["technician"], "Time": r["starts"], "Visit": r["visit_id"], "Nearby place": r["landmark"]}
                 for r in today["rows"] if r["status"] == "confirmed"]
         if rows:
-            st.dataframe(pd.DataFrame(rows).fillna("-"), hide_index=True)
+            st.html(parts.table(rows, "Confirmed visits"))
         else:
-            st.write("No visit is confirmed yet.")
+            st.write("No visit is confirmed yet. Call a customer, or run the full day.")
+    with right.container(key="panel_waiting"):
+        st.header("Waiting list", anchor=False)
+        st.caption("In order. A freed slot goes to the first who accepts its time.")
+        st.html(parts.table([{"Customer": w["waitlist_id"], "Accepts": w["accepts"], "Status": w["status"].title(),
+                              "Reason": w["reason"] or "Waiting for a slot"} for w in today["waitlist"]], "Waiting list"))
     with st.expander("Reason for every visit and open slot"):
-        st.dataframe(pd.DataFrame([*today["visits"], *({"visit_id": f"{s['technician']} {s['starts']}", "status": "open",
-                                                     "reason": s["reason"]} for s in today["open_slots"])]).fillna("Not called yet"),
-                     hide_index=True, height="content")
+        st.html(parts.table([{"Visit or slot": v["visit_id"], "Status": SLIP[v["status"]], "Reason": v["reason"]} for v in today["visits"]]
+                            + [{"Visit or slot": f"{s['technician']} {s['starts']}", "Status": SLIP["open"], "Reason": s["reason"]}
+                               for s in today["open_slots"]], "Reasons", empty="Not called yet"))
 
 
-def human_review():
-    done = st.session_state.get("resolved")
-    if done:
-        show = st.warning if done["refused"] else st.success
-        show(done["reason"])
-        st.write("Schedule changes: " + ("; ".join(done["changes"]) or "none"))
-    queue = views.review_queue()
-    if not queue:
-        st.info("Nothing is waiting for a person.")
-    for ticket in queue:
-        with st.container(border=True):
-            st.markdown(f"**{'URGENT' if ticket['priority'] == 'urgent' else 'Normal'}: {ticket['visit_id']}**")
-            st.text(ticket["reason"])
-            st.caption("The visit is on hold until this is resolved." if ticket["blocks_visit"]
-                       else "The visit is not blocked by this ticket.")
-            if ticket["thread_id"]:
-                with st.expander("Conversation"):
-                    draw_conversation(views.conversation(ticket["thread_id"]))
-            event_id = st.session_state.setdefault(
-                f"ticket {ticket['event_id']}", f"{ticket['event_id'].split(':')[0]}:{ticket['visit_id']}:human:{uuid.uuid4().hex[:12]}")
-            for column, action in zip(st.columns(max(3, len(ticket["actions"]))), ticket["actions"]):
-                column.button(ACTIONS[action], on_click=resolve, args=(ticket, action, event_id),
-                              key=f"{action} {ticket['handoff_id']} {event_id}")
+def human_review(today: dict, queue: list[dict]):
+    left, right = st.columns([9, 11], gap="small")
+    with right.container(key="panel_board"):
+        draw_board(today)
+    with left.container(key="panel_tickets"):
+        st.header("Waiting for a person", anchor=False)
+        done = st.session_state.get("resolved")
+        if done:
+            show = st.warning if done["refused"] else st.success
+            show(done["reason"])
+            st.write("Schedule changes: " + ("; ".join(done["changes"]) or "none"))
+        if not queue:
+            st.html(parts.empty("Nothing is waiting", "A ticket appears here when the agent is unsure, a customer reports a danger, or "
+                                "a question has no answer. To see one, call V02 and press 7 twice.", icon="task_alt"))
+        for ticket in queue:
+            with st.container(border=True, key=f"card_{ticket['handoff_id']}"):
+                st.html(parts.ticket_head(ticket))
+                event_id = st.session_state.setdefault(
+                    f"ticket {ticket['event_id']}", f"{ticket['event_id'].split(':')[0]}:{ticket['visit_id']}:human:{uuid.uuid4().hex[:12]}")
+                with st.container(horizontal=True, gap="small"):
+                    for action in ticket["actions"]:
+                        st.button(ACTIONS[action], on_click=resolve, args=(ticket, action, event_id),
+                                  key=f"{action} {ticket['handoff_id']} {event_id}", type="secondary" if action == "cancel" else "primary")
+                if ticket["thread_id"]:
+                    with st.expander("Conversation"):
+                        draw_conversation(views.conversation(ticket["thread_id"]))
 
 
 def evaluation():
     latest = views.results()
-    st.subheader("The eight cases, plus V01 and V10")
+    st.header("The eight cases, plus V01 and V10", anchor=False)
     if latest["rows"]:
         st.caption(f"{latest['title']}, from docs/results_raw.md. Live means the real AI model.")
-        st.dataframe(pd.DataFrame(latest["rows"]), hide_index=True, height="content")
+        st.html(parts.table(latest["rows"], "Results of the latest run"))
     else:
         st.info("No results yet. Run: python -m shramii.cli evaluate")
-    st.subheader("Database evidence")
+    st.header("Database evidence", anchor=False)
+    st.caption("Runs one PostgreSQL query and one MongoDB query on the demo day as it is now.")
     if st.button("Run both queries now", key="run_evidence"):
         st.session_state["evidence"] = attempt(views.evidence)
         if st.session_state["evidence"] is None:
             st.rerun()
     found = st.session_state.get("evidence")
     if found:
-        st.markdown("**PostgreSQL: schedule by technician**")
+        st.subheader("PostgreSQL: schedule by technician", anchor=False)
         st.code(views.SCHEDULE_SQL, language="sql")
-        st.dataframe(pd.DataFrame(found["schedule"]).fillna("-"), hide_index=True, height="content")
-        st.markdown("**MongoDB: cases sent to a person**")
+        st.html(parts.table(found["schedule"], "Schedule by technician"))
+        st.subheader("MongoDB: cases sent to a person", anchor=False)
         st.code(views.HANDOFF_QUERY, language="javascript")
-        st.dataframe(pd.DataFrame(found["handoffs"]), hide_index=True)
-        st.markdown("**MongoDB: the saved call with the most turns**")
+        if found["handoffs"]:
+            st.html(parts.table([{k: d.get(k) for k in ("_id", "visit_id", "priority", "reason")} for d in found["handoffs"]],
+                                "Cases sent to a person"))
+        else:
+            st.write("No case has been sent to a person yet.")
+        st.subheader("MongoDB: the saved call with the most turns", anchor=False)
         if found["call"]:
             st.json(found["call"], expanded=2)
         else:
             st.write("No call has been saved yet.")
 
 
-def main():
-    st.set_page_config(page_title="Shramii call desk", layout="wide")
-    title, *buttons = st.columns([4, 1.3, 1], vertical_alignment="bottom")
-    title.title("Shramii call desk")
-    for column, name in zip(buttons, ("day", "reset")):
-        column.button(ASK_FIRST[name][0], on_click=lambda n=name: st.session_state.update(asking=n), key=name)
+def draw_side(waiting: int):
+    """The side menu: sections, and at the bottom the two buttons that restart the demo."""
+    with st.sidebar:
+        st.html(parts.BRAND)
+        st.radio("Call desk", list(SECTIONS), key="section",
+                 format_func=lambda s: f"{SECTIONS[s]} {s}" + (f" ({waiting})" if s == "Human review" and waiting else ""))
+        with st.container(key="demo", gap="small"):
+            st.caption("Demo controls")
+            for name in ("day", "reset"):
+                st.button(ASK_FIRST[name][0], on_click=lambda n=name: st.session_state.update(asking=n), key=name, width="stretch")
+
+
+def draw_top(today: dict | None):
+    """The section's name, the date, and anything the person has to know or answer first."""
+    st.html(parts.page_head(st.session_state["section"], f"{today['service_date']:%d %B %Y}" if today else ""))
     asking = st.session_state.get("asking")
     if asking:
-        st.warning(ASK_FIRST[asking][1])
-        yes, no, _ = st.columns([1, 1, 4])
-        yes.button(ASK_FIRST[asking][2], on_click=answer, args=(asking,), type="primary", key="yes")
-        no.button("Keep it", on_click=answer, args=(None,), key="no")
+        st.warning(ASK_FIRST[asking][1], icon=WARN)
+        with st.container(horizontal=True, gap="small"):
+            st.button(ASK_FIRST[asking][2], on_click=answer, args=(asking,), type="primary", key="yes")
+            st.button("Keep it", on_click=answer, args=(None,), key="no")
     if st.session_state.get("notice"):
         st.success(st.session_state["notice"])
     if st.session_state.get("problem"):
         st.error(st.session_state["problem"])
+
+
+def main():
+    st.set_page_config(page_title="Shramii call desk", page_icon=":material/support_agent:", layout="wide",
+                       initial_sidebar_state="locked")
+    st.html(config.ROOT / "shramii" / "dashboard.css")
+    st.session_state.setdefault("section", next(iter(SECTIONS)))
+    if "visit" in st.session_state:
+        st.session_state["visit"] = st.session_state["visit"]  # keep the choice while another section is open
+    today, queue, down = None, [], None
     try:
-        today = views.overview()
-        for column, (label, value) in zip(st.columns(4), [
-                ("Service date", f"{today['service_date']:%d %b %Y}"), ("Confirmed", today["counts"]["confirmed"]),
-                ("On hold", today["counts"]["held"]), ("Open slots", today["counts"]["open"])]):
-            column.metric(label, value)
-        calls, table, review, results = st.tabs(["Call simulator", "Schedule", "Human review", "Evaluation"],
-                                                 key="section", on_change="rerun")
-        with calls:
-            call_simulator()
-        with table:
-            schedule(today)
-        with review:
-            human_review()
-        with results:
-            evaluation()
+        today, queue = views.overview(), views.review_queue()
+    except Exception as error:
+        down = error
+    draw_side(len(queue))
+    draw_top(today)
+    try:
+        if down:
+            raise down
+        today["just_changed"] = views.changed_slots(st.session_state.get("last_grid"), today["grid"])
+        st.session_state["last_grid"] = today["grid"]
+        {"Call simulator": lambda: call_simulator(today), "Schedule": lambda: schedule(today),
+         "Human review": lambda: human_review(today, queue), "Evaluation": evaluation}[st.session_state["section"]]()
     except Exception as error:  # a database went away while drawing the page
         st.error(views.explain(error))
 

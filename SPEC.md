@@ -346,13 +346,13 @@ In production the two databases cannot share one commit. Persist the requested c
 app.py                    Streamlit dashboard
 shramii/  cli.py config.py seed.py store.py mongo.py models.py guardrails.py
           llm.py extraction.py rag.py words.py decision.py replies.py graph.py runner.py
-          handoffs.py day.py views.py labels.py evaluate.py check.py tracing.py
+          handoffs.py day.py views.py labels.py page_parts.py dashboard.css evaluate.py check.py tracing.py
 sql/schema.sql            data/faq.json  data/faq_eval.json  data/finetune.jsonl  data/scenarios.json
 tests/  scripts/          docs/databases.md  docs/results.md  docs/flow  docs/integration
 requirements.txt  .env.example  .gitignore  README.md  SPEC.md
 ```
 
-The dashboard has four sections: call simulator with free text, schedule before and after, human review, and evaluation results.
+The dashboard has four sections: call simulator with free text, schedule before and after, human review, and evaluation results. Tomorrow's board stays beside the call and the tickets, so each change is seen as it happens. Colour marks only a status, always with its word.
 
 The dashboard and tests call the same `runner` functions. No business logic in `app.py`.
 

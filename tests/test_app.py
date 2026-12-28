@@ -41,6 +41,18 @@ def call(page, visit_id):
     return click(page, "Start call")
 
 
+def go(page, section):
+    page.session_state["section"] = section
+    page = page.run()
+    assert not page.exception
+    return page
+
+
+def drawn(page):
+    """Everything the page draws as HTML: the board, the tables and the last decision."""
+    return "".join(block.proto.body for block in page.get("html"))
+
+
 def spoken(page):
     return [m.markdown[0].value if m.markdown else m.text[0].value for m in page.chat_message]
 
@@ -54,7 +66,8 @@ def test_v07_from_the_first_ring_to_the_new_slot(app):
     assert "16:00" in spoken(page)[-1] and where("V07") == ("booked", "Asha", "14:00")
     page = say(page, "Haan, woh theek hai")
     assert where("V07") == ("confirmed", "Bala", "16:00") and where("W03") == ("booked", "Asha", "14:00")
-    assert any("V07: Confirmed (changed)" in table.value.to_string() for table in page.table)
+    assert '<div class="slip confirmed chosen just"><b>V07</b> <span>Confirmed</span><span class="note">(was open, on the call)' in drawn(page)
+    assert '<b>W03</b> <span>Booked</span><span class="note">(was V07)' in drawn(page)  # the board shows both moves at once
     assert any("V07 now: Confirmed, 16:00" in c.value for c in page.caption)
     page = click(page, "No answer")
     assert any("The call has ended" in i.value for i in page.info)
@@ -64,7 +77,7 @@ def test_a_person_resolves_v02(app):
     page = app()
     page = click(click(call(page, "V02"), "7"), "7")
     assert where("V02")[0] == "held"
-    page = click(page, "Confirm the visit")
+    page = click(go(page, "Human review"), "Confirm the visit")
     assert where("V02") == ("confirmed", "Bala", "09:00") and tickets("V02")[0]["status"] == "resolved"
     assert any("Bala 09:00: V02 held → V02 confirmed" in m.value for m in page.markdown)
 
@@ -93,7 +106,7 @@ def test_ticket_ids_restart_after_a_reset_but_event_ids_do_not(app):
     page = click(click(call(app(), "V02"), "7"), "7")  # ticket 1 belongs to V02
     page = click(click(page, "Reset demo day"), "Yes, reset")
     page = click(click(call(page, "V03"), "7"), "7")  # ticket 1 now belongs to V03
-    click(page, "Confirm the visit")
+    click(go(page, "Human review"), "Confirm the visit")
     saved = rows("SELECT event_id, visit_id FROM call_responses WHERE kind = 'human_resolution'")
     run_id = rows("SELECT run_id FROM demo_run")[0]["run_id"]
     assert [r["visit_id"] for r in saved] == ["V03"] and saved[0]["event_id"].startswith(f"{run_id}:V03:human:")
@@ -129,7 +142,8 @@ def test_the_full_day_asks_first_then_shows_the_final_schedule(app):
     page = click(click(call(app(), "V02"), "7"), "Run full day")
     assert len(rows("SELECT 1 FROM call_responses")) == 1  # nothing has run yet
     page = click(page, "Yes, run it")
-    assert [m.value for m in page.metric][1:] == ["6", "4", "2"]
+    assert page.session_state["section"] == "Schedule"
+    assert all(f"<b>{n}</b> {name}" in drawn(page) for n, name in ((6, "confirmed"), (4, "on hold"), (0, "booked"), (2, "open")))
     assert where("V07") == ("confirmed", "Bala", "16:00") and where("W01") == ("confirmed", "Asha", "11:00")
     assert any("6 confirmed, 4 on hold, 2 open" in s.value for s in page.success)
 
@@ -152,3 +166,47 @@ def test_an_old_demo_day_asks_for_a_reset(app, monkeypatch):
     assert any("not tomorrow any more" in w.value for w in page.warning)
     page = call(click(page, "Yes, reset"), "V01")
     assert spoken(page)[0].startswith("Press 1")
+
+
+def test_what_a_customer_types_is_never_html(app):
+    page = click(call(app(said("needs_person")), "V01"), "1")
+    page = say(page, "<img src=x onerror=alert(1)> <b>call me</b>")
+    for section in ("Call simulator", "Human review", "Schedule", "Evaluation"):
+        page = go(page, section)
+        assert "<img" not in drawn(page) and "<b>call me" not in drawn(page)
+    assert "&lt;img src=x" in drawn(go(page, "Human review"))
+
+
+def test_the_chosen_visit_and_the_call_survive_a_look_at_another_section(app):
+    page = go(go(click(call(app(), "V02"), "7"), "Schedule"), "Call simulator")
+    assert page.selectbox(key="visit").value == "V02" and spoken(page).count("Pressed 7") == 1
+    assert "To play the test case for V02" in drawn(page)
+
+
+@pytest.mark.parametrize("section", ["Call simulator", "Schedule", "Human review", "Evaluation"])
+def test_every_section_opens_on_a_fresh_day_and_after_a_full_day(app, section):
+    page = go(app(), section)
+    assert page.header and not page.error
+    page = go(click(click(page, "Run full day"), "Yes, run it"), section)
+    assert page.header and not page.error
+
+
+def test_the_evidence_button_shows_both_queries(app):
+    page = click(go(click(click(call(app(), "V02"), "7"), "7"), "Evaluation"), "Run both queries now")
+    assert len(page.code) == 2 and "V02 pressed a wrong key twice." in drawn(page)
+
+
+def test_an_old_result_message_goes_away_when_something_changes(app):
+    """Seen in a screenshot: "6 confirmed, 4 on hold" stayed on the page after a person confirmed a held visit."""
+    page = go(click(click(app(), "Run full day"), "Yes, run it"), "Human review")
+    assert any("4 on hold" in s.value for s in page.success)
+    page = click(page, "Confirm the visit")
+    assert not any("4 on hold" in s.value for s in page.success) and "<b>3</b> on hold" in drawn(page)
+
+
+def test_a_refusal_is_not_shown_for_another_visit(app):
+    """Seen in the user's own picture: V05 was booked, but the page still said "This visit is on hold" about V01."""
+    page = call(click(click(call(app(), "V01"), "7"), "7"), "V01")
+    assert any("This visit is on hold" in w.value for w in page.warning)
+    page.selectbox(key="visit").select("V05").run()
+    assert not page.warning and any("V05 now: Booked" in c.value for c in page.caption)
