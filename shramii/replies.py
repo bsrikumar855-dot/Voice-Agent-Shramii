@@ -2,6 +2,8 @@
 
 import re
 
+from shramii import tamil
+
 # The brief's wording, kept exactly. It is read in English to everyone.
 MENU = "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule."
 
@@ -16,9 +18,9 @@ OR = {"en": " or ", "hinglish": " ya ", "hi": " या "}
 
 TEXT = {
     "greeting": {
-        "en": "Hello! This is the automated assistant from Shramii call desk, about your repair visit tomorrow, {time}. You can talk to me in English or Hindi.",
-        "hinglish": "Namaste! Main Shramii call desk ka automated assistant bol raha hoon. Kal {time} aapki repair visit hai. Aap Hindi ya English mein baat kar sakte hain.",
-        "hi": "नमस्ते! मैं श्रमी कॉल डेस्क का ऑटोमेटेड असिस्टेंट बोल रहा हूँ। कल {time} आपकी रिपेयर विज़िट है। आप हिंदी या इंग्लिश में बात कर सकते हैं।"},
+        "en": "Hello! This is the automated assistant from Shramii call desk, about your repair visit tomorrow, {time}. You can talk to me in English, Hindi or Tamil.",
+        "hinglish": "Namaste! Main Shramii call desk ka automated assistant bol raha hoon. Kal {time} aapki repair visit hai. Aap Hindi, English ya Tamil mein baat kar sakte hain.",
+        "hi": "नमस्ते! मैं श्रमी कॉल डेस्क का ऑटोमेटेड असिस्टेंट बोल रहा हूँ। कल {time} आपकी रिपेयर विज़िट है। आप हिंदी, इंग्लिश या तमिल में बात कर सकते हैं।"},
     "ask_details": {
         "en": "Great, thank you. Which appliance is giving you trouble, and what is wrong with it?",
         "hinglish": "Bahut badhiya, dhanyavaad. Kaunsi machine mein dikkat hai, aur kya ho raha hai?",
@@ -172,6 +174,9 @@ TEXT = {
         "hinglish": "Main aapki visit badal nahi paaya.",
         "hi": "मैं आपकी विज़िट बदल नहीं पाया।"},
 }
+for _name, _sentence in tamil.TEXT.items():
+    TEXT[_name]["ta"] = _sentence
+SPOKEN["ta"], OR["ta"] = tamil.TIMES, " அல்லது "
 # These promise contact, so an opted-out customer never hears them.
 PROMISES_CONTACT = {"question_unknown", "hold", "unreadable", "arrange_day", "call_later",
                     "person_will_contact"}

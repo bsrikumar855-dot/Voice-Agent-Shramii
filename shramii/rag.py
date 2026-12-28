@@ -121,7 +121,7 @@ class Faq:
         elif entry is None and entry_id != NONE:
             entry_id, reason = NONE, f"rejected {entry_id!r}: not one of the three entries"
         return {
-            "answer": entry and entry[language],
+            "answer": entry and entry.get(language, entry["en"]),
             "evidence": {"question": question, "provider": provider, "primary_failure": self.primary_failure,
                          "top": [{"id": e["id"], "score": round(score, 4)} for e, score in top],
                          "choice": entry_id, "reason": reason},

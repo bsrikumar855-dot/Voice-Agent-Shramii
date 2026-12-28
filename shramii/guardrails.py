@@ -7,6 +7,8 @@ Devanagari patterns are plain substrings: \\b does not work next to vowel signs.
 import re
 import unicodedata
 
+from shramii import tamil
+
 # Things that can burn or melt. "ice is melting" in a fridge is not a hazard.
 _ELECTRIC = r"(plug|wir(e|ing)|cable|cord|socket|switch|board|adapter|taar|प्लग|तार|सॉकेट|स्विच|बोर्ड)\w*"
 
@@ -80,9 +82,20 @@ _NOT_REFRIGERANT = re.compile(
     r"|\b(ac|fridge) ke (paas|peeche|side)\b|\b(near|behind|beside|next to) (the |my )?(ac|fridge)\b")
 
 
+# Speech is written down in mixed script: "मुझे call मत करना", "गैस की smell".
+_MIXED = {"call": "कॉल", "phone": "फोन", "gas": "गैस", "smell": "गंध", "leak": "लीक", "current": "करंट"}
+_MIXED_WORD = re.compile(rf"\b({'|'.join(_MIXED)})\b")
+_WRITTEN_IN_HINDI = {"स्मेल": "गंध", "स्पार्क": "चिंगारी", "बर्निंग": "जलने की"}
+
+
 def normalise(text: str) -> str:
     decomposed = unicodedata.normalize("NFD", text.lower().replace("’", "'"))
-    return unicodedata.normalize("NFC", decomposed.replace("\u093c", ""))
+    lowered = unicodedata.normalize("NFC", decomposed.replace("\u093c", "")).replace("।", ".")
+    if re.search(r"[\u0900-\u097f]", lowered):
+        lowered = _MIXED_WORD.sub(lambda m: _MIXED[m[1]], lowered)
+        for english, hindi in _WRITTEN_IN_HINDI.items():
+            lowered = lowered.replace(english, hindi)
+    return tamil.to_rule_words(lowered) if tamil.is_tamil(lowered) else lowered
 
 
 def _matches(patterns: list[str], text: str) -> bool:

@@ -9,7 +9,7 @@ WANTS = {"confirm": "Confirm or say yes", "cancel": "Cancel", "reschedule": "Cha
          "call_later": "Be called later"}
 UNDERSTOOD = {"appliance": "Appliance", "problem": "Problem", "landmark": "Nearby place", "time_phrase": "Time, in their words",
               "requested_window": "Visit time", "other_day": "Another day", "question": "Question"}
-LANGUAGES = {"en": "English", "hi": "Hindi", "hinglish": "Hinglish"}
+LANGUAGES = {"en": "English", "hi": "Hindi", "hinglish": "Hinglish", "ta": "Tamil"}
 KEYS = {"1": "1 Confirm", "2": "2 Cancel", "3": "3 Reschedule", "7": "7 Wrong key"}
 # The grey hint in the text box, by the question that is open
 HINTS = {"menu": "Press 1, 2 or 3, or type what the customer says", "details": "Example: Fridge is not cooling",

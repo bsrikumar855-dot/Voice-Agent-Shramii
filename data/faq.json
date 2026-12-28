@@ -5,6 +5,7 @@
     "en": "The inspection visit costs Rs 299. Repairs are not included.",
     "hi": "जाँच के लिए विज़िट का शुल्क 299 रुपये है। मरम्मत इसमें शामिल नहीं है।",
     "hinglish": "Inspection visit ka charge Rs 299 hai. Repair ismein shamil nahi hai.",
+    "ta": "செக் பண்ண வர்றதுக்கு 299 ரூபாய். ரிப்பேர் இதுல சேராது.",
     "covers": "Covers: the charge for the technician to come to the home, also called the visit, inspection or call-out charge. Does not cover: the cost of a repair, a part or the total bill, refunds, discounts, or a cost question that does not say what it is about."
   },
   {
@@ -13,6 +14,7 @@
     "en": "You can pay the technician by UPI, card or cash after the visit.",
     "hi": "आप विज़िट के बाद तकनीशियन को यूपीआई, कार्ड या नकद से भुगतान कर सकते हैं।",
     "hinglish": "Aap visit ke baad technician ko UPI, card ya cash se payment kar sakte hain.",
+    "ta": "விசிட் முடிஞ்சதும் டெக்னீஷியன்கிட்ட UPI, கார்டு அல்லது கேஷ்ல கட்டலாம்.",
     "covers": "Covers: which ways of paying are accepted and when to pay. Does not cover: how much to pay."
   },
   {
@@ -21,6 +23,7 @@
     "en": "Technicians visit from 9 to 11, 11 to 1, 2 to 4 and 4 to 6.",
     "hi": "तकनीशियन 9 से 11, 11 से 1, 2 से 4 और 4 से 6 बजे के बीच आते हैं।",
     "hinglish": "Technician 9 se 11, 11 se 1, 2 se 4 aur 4 se 6 baje ke beech aate hain.",
+    "ta": "டெக்னீஷியன் 9 முதல் 11, 11 முதல் 1, 2 முதல் 4, 4 முதல் 6 மணிக்குள்ள வருவாங்க.",
     "covers": "Covers: the visit times that exist in a day. Does not cover: whether a particular time is free."
   },
   {
@@ -29,6 +32,7 @@
     "en": "We repair fridges, washing machines, ACs, geysers and microwaves.",
     "hi": "हम फ्रिज, वॉशिंग मशीन, एसी, गीज़र और माइक्रोवेव ठीक करते हैं।",
     "hinglish": "Hum fridge, washing machine, AC, geyser aur microwave repair karte hain.",
+    "ta": "ஃப்ரிட்ஜ், வாஷிங் மெஷின், ஏசி, கீசர், மைக்ரோவேவ் ரிப்பேர் பண்றோம்.",
     "covers": "Covers: which kinds of appliance are repaired. Does not cover: buying, selling, exchanging or recommending appliances."
   },
   {
@@ -37,6 +41,7 @@
     "en": "Repair work has a 30-day warranty.",
     "hi": "मरम्मत के काम पर 30 दिन की वारंटी है।",
     "hinglish": "Repair ke kaam par 30 din ki warranty hai.",
+    "ta": "ரிப்பேர் வேலைக்கு 30 நாள் வாரண்டி உண்டு.",
     "covers": "Covers: whether and how long repair work is under warranty. Does not cover: the manufacturer's warranty."
   },
   {
@@ -45,6 +50,7 @@
     "en": "There is no charge for cancelling before the technician arrives.",
     "hi": "तकनीशियन के पहुँचने से पहले रद्द करने पर कोई शुल्क नहीं है।",
     "hinglish": "Technician ke pahunchne se pehle cancel karne par koi charge nahi hai.",
+    "ta": "டெக்னீஷியன் வர்றதுக்கு முன்னாடி கேன்சல் பண்ணா கட்டணம் இல்ல.",
     "covers": "Covers: whether cancelling a visit costs anything. Does not cover: refunds of money already paid."
   },
   {
@@ -53,6 +59,7 @@
     "en": "We use genuine spare parts and show them to you before fitting.",
     "hi": "हम असली पुर्ज़े इस्तेमाल करते हैं और लगाने से पहले आपको दिखाते हैं।",
     "hinglish": "Hum genuine spare parts use karte hain aur lagane se pehle aapko dikhate hain.",
+    "ta": "ஒரிஜினல் பார்ட்ஸ்தான் போடுவோம். போடுறதுக்கு முன்னாடி உங்ககிட்ட காட்டுவோம்.",
     "covers": "Covers: whether the parts used are genuine. Does not cover: the price or availability of a part."
   },
   {
@@ -61,6 +68,7 @@
     "en": "Every technician carries a photo identity card. Please ask to see it.",
     "hi": "हर तकनीशियन के पास फोटो पहचान पत्र होता है। कृपया उसे देखने के लिए कहिए।",
     "hinglish": "Har technician ke paas photo ID card hota hai. Aap use dekhne ke liye keh sakte hain.",
+    "ta": "எல்லா டெக்னீஷியன்கிட்டயும் போட்டோ ஐடி கார்டு இருக்கும். கேட்டு பாருங்க.",
     "covers": "Covers: how to know the technician is genuine. Does not cover: the name or number of a particular technician."
   },
   {
@@ -69,6 +77,7 @@
     "en": "An adult must be at home during the visit.",
     "hi": "विज़िट के दौरान घर पर किसी वयस्क का होना ज़रूरी है।",
     "hinglish": "Visit ke time ghar par kisi adult ka hona zaroori hai.",
+    "ta": "விசிட் நேரத்துல வீட்டுல பெரியவங்க ஒருத்தர் இருக்கணும்.",
     "covers": "Covers: whether someone, and who, has to be at home for the visit. Does not cover: visit times."
   },
   {
@@ -77,6 +86,7 @@
     "en": "Please clear the space around the appliance and keep the bill ready if you have it.",
     "hi": "कृपया उपकरण के आसपास की जगह खाली रखिए और बिल हो तो तैयार रखिए।",
     "hinglish": "Kripya appliance ke aas-paas ki jagah khaali rakhein aur bill ho to taiyaar rakhein.",
+    "ta": "மெஷினை சுத்தி இடம் விட்டு வைங்க. பில் இருந்தா எடுத்து வைங்க.",
     "covers": "Covers: what the customer should do before the technician comes. Does not cover: how to fix the fault."
   },
   {
@@ -85,6 +95,7 @@
     "en": "You get a bill by SMS after the work is finished.",
     "hi": "काम पूरा होने के बाद आपको एसएमएस से बिल मिलता है।",
     "hinglish": "Kaam poora hone ke baad aapko SMS se bill milta hai.",
+    "ta": "வேலை முடிஞ்சதும் SMS-ல பில் வரும்.",
     "covers": "Covers: whether and how a bill is given. Does not cover: the amount on the bill."
   },
   {
@@ -93,6 +104,7 @@
     "en": "An inspection usually takes 30 to 45 minutes.",
     "hi": "जाँच में आमतौर पर 30 से 45 मिनट लगते हैं।",
     "hinglish": "Inspection mein aam taur par 30 se 45 minute lagte hain.",
+    "ta": "செக் பண்ண பொதுவா 30 முதல் 45 நிமிஷம் ஆகும்.",
     "covers": "Covers: how long the inspection visit takes. Does not cover: how long a repair takes or what it costs."
   }
 ]

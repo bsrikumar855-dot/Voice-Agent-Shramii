@@ -98,7 +98,7 @@ def build_graph(store, model, mongo_db, checkpointer, faq):
     def commit(state: CallState):
         event, decision, flags = state["event"], state["decision"], state["flags"]
         # A rule answered before the AI could tell English from Hinglish, so say it in both.
-        both = (flags.get("urgent") or flags.get("opt_out")) and state["language"] != "hi"
+        both = (flags.get("urgent") or flags.get("opt_out")) and state["language"] not in ("hi", "ta")
         outcome = store.commit_event(
             event["event_id"], state["visit_id"], {**decision, "details": state["details"]},
             {"thread_id": state["thread_id"], "attempt": state["attempt"], "turn": state["turn"],

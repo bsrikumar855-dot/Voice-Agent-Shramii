@@ -7,6 +7,7 @@ instead of moving, cancelling or releasing a visit.
 import re
 
 from shramii.guardrails import normalise
+from shramii.tamil import is_tamil
 
 UNKNOWN = "unknown"  # an hour we never visit at, such as 7
 
@@ -249,7 +250,9 @@ def declines_release(text: str) -> bool:
 
 
 def reply_language(text: str, model_language: str | None, current: str) -> str:
-    """Devanagari is answered in Hindi. Latin script never is."""
+    """Devanagari is answered in Hindi and Tamil script in Tamil. Latin script never is."""
+    if is_tamil(text):
+        return "ta"
     if re.search(r"[\u0900-\u097f]", text):
         return "hi"
     if model_language:

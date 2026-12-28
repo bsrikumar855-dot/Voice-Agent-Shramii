@@ -56,6 +56,10 @@ class BookingStore:
         rows = self.conn.execute("SELECT waitlist_id, status FROM waitlist ORDER BY position").fetchall()
         return {row["waitlist_id"]: row["status"] for row in rows}
 
+    def set_language(self, visit_id: str, language: str) -> None:
+        self.conn.execute("UPDATE customers SET language = %s WHERE customer_id = "
+                          "(SELECT customer_id FROM visits WHERE visit_id = %s)", (language, visit_id))
+
     def ticket_count(self, visit_id: str) -> int:
         row = self.conn.execute("SELECT count(*) AS n FROM handoffs WHERE visit_id = %s", (visit_id,)).fetchone()
         return row["n"]

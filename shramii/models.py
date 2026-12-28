@@ -17,7 +17,7 @@ class CustomerReply(BaseModel):
     question: str | None
     urgent: bool
     opt_out: bool
-    language: Literal["en", "hi", "hinglish"]
+    language: Literal["en", "hi", "hinglish", "ta"]
 
     @model_validator(mode="after")
     def cross_field_checks(self) -> "CustomerReply":

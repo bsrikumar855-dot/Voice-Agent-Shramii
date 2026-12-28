@@ -94,7 +94,8 @@ def _waiting(s: Session, thread_id: str) -> bool:
     return s.graph.get_state(_config(thread_id)).next == ("wait_for_reply",)
 
 
-def start_call(visit_id: str, attempt: int | None = None, session: Session | None = None) -> dict:
+def start_call(visit_id: str, attempt: int | None = None, session: Session | None = None,
+               language: str | None = None) -> dict:
     """Start a call, or pick up the one still open. The dashboard and the scripted runner share this.
 
     status: "waiting", "ended", "suppressed" (opted out), "out_of_date" (the demo day is not tomorrow),
@@ -102,7 +103,7 @@ def start_call(visit_id: str, attempt: int | None = None, session: Session | Non
     """
     if session is None:
         with _session() as opened, _trace(f"shramii_call_{visit_id}", visit_id):
-            return start_call(visit_id, attempt, opened)
+            return start_call(visit_id, attempt, opened, language)
     bookings, graph = session.bookings, session.graph
     visit, run = bookings.visit(visit_id), bookings.demo_run()
     run_id = run["run_id"]
@@ -122,6 +123,8 @@ def start_call(visit_id: str, attempt: int | None = None, session: Session | Non
     if new_call and visit["status"] in ("held", "cancelled"):
         return {**call, "status": visit["status"]}
     if not graph.get_state(_config(thread_id)).values:
+        if language:  # chosen on the dashboard before the call
+            bookings.set_language(visit_id, language)
         graph.invoke({"visit_id": visit_id, "attempt": attempt, "thread_id": thread_id,
                       "trace_id": _trace_id()}, _config(thread_id))
     if not _waiting(session, thread_id):
