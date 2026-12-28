@@ -210,7 +210,7 @@ Sarvam may refuse some requests. Put `.\.venv\Scripts\python.exe -m` in front:
 | `shramii.cli faq-eval` | 24 FAQ questions. `--in-call` asks them the way a caller would; `--holdout` uses 12 more that were never used for tuning | [faq_results.md](docs/faq_results.md) |
 | `shramii.cli extract-eval` | 15 sentences, scored field by field | [extraction_results.md](docs/extraction_results.md) |
 
-`shramii.cli edge-eval <label>` runs the 24 extra situations in [docs/edge_cases.md](docs/edge_cases.md).
+`shramii.cli edge-eval <label>` runs the 25 extra situations in [docs/edge_cases.md](docs/edge_cases.md).
 
 The FAQ questions and the 15 sentences were committed before the search code, in commit `609a52b`, and
 have not been edited since.
@@ -228,8 +228,6 @@ For the other commands, run `.\.venv\Scripts\python.exe -m shramii.cli --help`.
   AI also reads it that way.
 - **A landmark counts as a yes to the time.** After key 1 the agent asks for a landmark and whether the time is still
   okay. "Near the temple" alone confirms, because the customer already pressed 1.
-- **A full time after "Which time would you like?"** The agent asks for a yes or no about the full time, and a yes sends
-  the call to a person. If the customer names the full time earlier, it offers the open one, as in case 5.
 - **Questions that do not sound like one.** "Can my neighbour's child open the door for you?" was read as
   "I will not be home", so the FAQ was never searched.
 - **Two questions at once.** The FAQ search gives one answer or none, so "What is the fee, and do you take

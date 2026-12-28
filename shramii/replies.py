@@ -1,5 +1,7 @@
 """What the agent says, and the log records, built from what was actually committed."""
 
+import re
+
 # The brief's wording, kept exactly. It is read in English to everyone.
 MENU = "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule."
 
@@ -210,7 +212,8 @@ def say(outcome: dict, language: str) -> str:
             parts.append(outcome.get("faq_answer") or "")
         elif not (outcome.get("opted_out") and name in PROMISES_CONTACT):
             parts.append(TEXT[name].get(language, TEXT[name]["en"]).format(**values))
-    return " ".join(part[0].upper() + part[1:] for part in parts if part)  # "Subah 9 se 11 baje full hai."
+    text = " ".join(part for part in parts if part)
+    return re.sub(r"(^|[.!?] )([a-z])", lambda m: m[1] + m[2].upper(), text)  # "Shaam 4 se 6 baje ho sakta hai."
 
 
 def records(outcome: dict, context: dict) -> list[tuple[str, dict]]:

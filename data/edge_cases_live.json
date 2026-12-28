@@ -631,6 +631,65 @@
      }
     }
    ]
+  },
+  {
+   "name": "L25",
+   "id": "V07",
+   "title": "A full time, asked for one step at a time",
+   "turns": [
+    {
+     "kind": "key",
+     "value": "3",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Geyser is not heating",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Opposite the school",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0
+     }
+    },
+    {
+     "kind": "text",
+     "value": "9 AM please",
+     "expect": {
+      "status": "booked",
+      "slot": "Asha 14:00",
+      "tickets": 0,
+      "offered": [
+       "16:00"
+      ]
+     }
+    },
+    {
+     "kind": "text",
+     "value": "Yes",
+     "expect": {
+      "status": "confirmed",
+      "slot": "Bala 16:00",
+      "tickets": 0,
+      "waitlist": {
+       "W03": "promoted"
+      },
+      "promoted": "W03"
+     }
+    }
+   ]
   }
  ]
 }

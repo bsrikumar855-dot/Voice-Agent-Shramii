@@ -199,6 +199,18 @@ class _Turn:
         return self.make("offer_times", "wants another time; offer openings.", reason_code="ask_time",
                          change=self.withdraw(), pending="time_choice", offered=openings, say=["offer_time"])
 
+    def is_full(self, window: str | None) -> bool:
+        return bool(window) and window != self.current and window not in self.open
+
+    def say_full(self, window: str) -> Decision:
+        """Offer what is open instead. Never ask "do you want 9?" about a time we cannot give."""
+        if not self.first_time("full"):
+            return self.hold("window_full", f"asked for {window}, which is full, and no other time was agreed.")
+        others = [w for w in self.open if w != self.current]
+        return self.make("offer_times", f"asked for {window}, which is full.", reason_code="window_full",
+                         change=self.withdraw(), pending="time_choice", offered=others or [self.current],
+                         say=["window_full" if others else "window_full_none"], window=window)
+
     def ask_again(self) -> Decision:
         decision = self.keep_asking()
         decision.action = decision.reason_code = "ask_again"
@@ -208,6 +220,10 @@ class _Turn:
 
     def ask_check(self, change: str, window: str | None = None) -> Decision:
         """The model and the customer's words disagree: one yes/no question, and nothing changes."""
+        if change == "time" and self.is_full(window):
+            if window in self.wanted:
+                return self.say_full(window)
+            change = "keep"  # only the AI said that time, so ask about the one they have
         say = {"time": "check_time", "keep": "check_keep", "cancel": "check_cancel", "release": "ask_release"}[change]
         if not self.first_time("check"):
             return self.hold("unclear_check", "gave an answer that could not be confirmed.")
@@ -460,13 +476,8 @@ def _schedule(t: _Turn, intent: str) -> Decision:
                       change=t.withdraw(), pending="time_choice", offered=keep_or_move,
                       say=["offer_keep_or_move" if len(keep_or_move) > 1 else "offer_keep_only"])
 
-    if window and window != t.current and window not in t.open:
-        if not t.first_time("time"):
-            return t.hold("window_full", f"asked for {window}, which is full, and no other time was agreed.")
-        others = [w for w in t.open if w != t.current]
-        return t.make("offer_times", f"asked for {window}, which is full.", reason_code="window_full",
-                      change=t.withdraw(), pending="time_choice", offered=others or [t.current],
-                      say=["window_full" if others else "window_full_none"], window=window)
+    if t.is_full(window):
+        return t.say_full(window)
 
     wants_another = not window and (t.key == "3" or intent == "reschedule")
     unconfirm = t.withdraw() if wants_another or (window and window != t.current) else "none"

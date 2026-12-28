@@ -95,3 +95,64 @@ def test_everything_in_one_sentence_is_not_asked_again(demo_day):
     call.send("1")
     call.send("Fridge thanda nahi ho raha, mandir ke paas, subah 9 baje")
     assert where("V01") == ("confirmed", "Asha", "09:00")
+
+
+# A full time, asked for after "Which time would you like?"
+def asked_for_nine(window, *more):
+    call = Call("V07", said("give_details", appliance="geyser", problem="not heating", language="en"),
+                said("give_details", landmark="opposite the school", language="en"),
+                said("reschedule", time_phrase="9 AM", requested_window=window, language="en"), *more)
+    for text in ("3", "Geyser is not heating", "Opposite the school", "9 AM please"):
+        call.send(text)
+    return call
+
+
+@pytest.mark.parametrize("window", ["09:00", None])
+def test_a_full_time_is_called_full_and_the_open_one_is_offered(demo_day, window):
+    call = asked_for_nine(window, said("confirm", time_phrase="Yes", requested_window="16:00", language="en"))
+    assert "9 to 11 AM is already full" in call.last["agent_reply"] and "4 to 6 PM" in call.last["agent_reply"]
+    assert call.last["outcome"]["offered"] == ["16:00"] and where("V07") == ("booked", "Asha", "14:00")
+    call.send("Yes")
+    assert where("V07") == ("confirmed", "Bala", "16:00") and tickets("V07") == []
+    assert where("W03")[1:] == ("Asha", "14:00")
+
+
+@pytest.mark.parametrize("window", ["09:00", None])
+def test_a_full_time_asked_for_twice_goes_to_a_person(demo_day, window):
+    call = asked_for_nine(window, said("reschedule", time_phrase="9 AM", requested_window=window, language="en"))
+    assert where("V07")[0] == "booked"
+    call.send("No, I want 9 AM")
+    assert where("V07") == ("held", "Asha", "14:00") and [t["reason_code"] for t in tickets("V07")] == ["window_full"]
+
+
+@pytest.mark.parametrize("window", ["09:00", None])
+def test_a_full_time_after_a_vague_one_is_called_full(demo_day, window):
+    call = Call("V08", said("give_details", appliance="AC", problem="water leaking", landmark="bus stand", time_phrase="after lunch"),
+                said("reschedule", time_phrase="subah 9 baje", requested_window=window))
+    call.send("1")
+    call.send("AC se paani tapak raha hai, bus stand ke paas, after lunch")
+    assert call.last["outcome"]["offered"] == ["14:00", "16:00"]
+    call.send("subah 9 baje aa jao")
+    assert "subah 9 se 11 baje bhar chuka hai" in call.last["agent_reply"]
+    assert "shaam 4 se 6 baje" in call.last["agent_reply"] and call.last["outcome"]["offered"] == ["16:00"]
+    assert where("V08") == ("booked", "Bala", "14:00") and tickets("V08") == []
+
+
+def test_a_full_time_only_the_ai_said_leaves_a_confirmed_visit_alone(demo_day):
+    call = Call("V01", said("give_details", **FRIDGE, landmark="near the temple", time_phrase="9 baje", requested_window="09:00"),
+                said("reschedule", time_phrase="woh wala", requested_window="11:00"))
+    call.send("1")
+    call.send("Fridge thanda nahi ho raha, mandir ke paas, subah 9 baje")
+    assert where("V01")[0] == "confirmed"
+    call.send("Woh wala time kar do")
+    assert where("V01") == ("confirmed", "Asha", "09:00") and tickets("V01") == []
+    assert "subah 9 se 11 baje ki visit rakhoon" in call.last["agent_reply"]
+    assert "11 se 1 baje" not in call.last["agent_reply"]
+
+
+@pytest.mark.parametrize("language,first", [("hinglish", "Shaam 4 se 6 baje"), ("en", "9 to 11 AM is full")])
+def test_every_sentence_starts_with_a_capital_letter(language, first):
+    outcome = {"window_now": "16:00", "window_asked": "09:00", "offered": ["16:00"], "check": {"window": "16:00"}}
+    assert first in replies.say({**outcome, "say": ["window_full_none"]}, language)
+    for name in replies.TEXT:
+        assert not re.search(r"(^|[.!?] )[a-z]", replies.say({**outcome, "say": [name]}, language)), name

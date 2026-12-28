@@ -67,7 +67,7 @@ Example: "I won't be home tomorrow. Can you come Friday? How much will it cost?"
 | 5 | "I will not be home" | Withdraw the confirmation. Ask "cancel or reschedule?" once. Still unclear: hold, ticket |
 | 6 | Cancel | Commit the cancellation, offer the freed slot to the waiting list |
 | 7 | Reschedule, vague time | Offer real openings and the option of keeping the existing slot. Ask once. If still vague, hold and escalate. |
-| 8 | Reschedule, window full | Say it is full, offer open windows. The old slot stays until the new one is secured |
+| 8 | Reschedule, window full | Say it is full, offer open windows. The old slot stays until the new one is secured. Never ask "do you want 9?" about a full time. Asked for a full time again: hold, ticket. If only the model named the full time, ask about the time they already have |
 | 9 | Same-day window accepted | Keep the existing slot if it already matches. Otherwise commit the move after collecting details and fill the freed slot. |
 | 10 | Another day mentioned | This overrides 5 and 7–9. With 5, still withdraw the confirmation. Ask whether to release tomorrow's slot. If yes, release, open a rebooking ticket and say that a person will contact them to arrange the new day. If they decline and never said they would be away, forget the other day and continue with tomorrow. If they said they would be away, hold. Ask an unclear reply once more, then hold. |
 | 11 | Question answered from the FAQ | Read the entry, return to the pending question |
@@ -293,7 +293,7 @@ Also test the unresolved versions: case 3 with no clear answer, and case 4 that 
 | Rules | Every row in section 4, guardrail matches and near-misses | Nothing |
 | Database | Concurrent moves, replay before and after commit, waitlist promotion and delayed log delivery | PostgreSQL and an unavailable or stubbed log sink |
 | Flow | All 8 cases, full day, handoff resume after restart and MongoDB recovery | Both databases and scripted model |
-| Live | Same 8 cases with real model access, 24 edge cases, 15 extraction samples and the FAQ set | Both databases, Sarvam key and LangSmith |
+| Live | Same 8 cases with real model access, 25 edge cases, 15 extraction samples and the FAQ set | Both databases, Sarvam key and LangSmith |
 
 - From a clean seed, send three requests at once for the two open 16:00 slots. Exactly two win and the third keeps its original slot. Replay the winning and losing events. No extra promotion may occur.
 - Keep `PostgresSaver` and one resume-after-restart test.

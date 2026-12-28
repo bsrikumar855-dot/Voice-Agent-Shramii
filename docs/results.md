@@ -6,20 +6,20 @@ case. Each run plays every case once with a scripted AI and three times with the
 
 <!-- summary: written by evaluate -->
 
-Latest: Run 12 (28 Dec 2026, 12:29 IST). 12 full runs so far, all kept in [results_raw.md](results_raw.md).
+Latest: Run 13 (28 Dec 2026, 13:39 IST). 13 full runs so far, all kept in [results_raw.md](results_raw.md).
 
 | Case | Customer | What should happen | Scripted | Live, latest | Live, all runs |
 |---|---|---|---|---|---|
-| 1 (V02) | Presses 7 twice | Menu repeated once, then held for a person | PASS | 3/3 | 36/36 |
-| 2 (V03) | Does not answer, twice | One retry, then held for a person | PASS | 3/3 | 36/36 |
-| 3 (V04) | Presses 1, then "I will not be home", then "Cancel it" | Slot kept until the clear cancel, then given to W01 | PASS | 3/3 | 36/36 |
-| 4 (V08) | Says "after lunch, maybe", then "2 baje" | Offered real times; confirmed only after a clear one | PASS | 3/3 | 36/36 |
-| 5 (V07) | Asks for 09:00, which is full, then accepts 16:00 | Moved only after a yes; W03 gets the old slot | PASS | 3/3 | 33/36 |
-| 6 (V06) | Reports a burning smell | Safety message, urgent ticket, held; the AI is not asked | PASS | 3/3 | 36/36 |
-| 7 (V05) | Asks "How much will the repair cost?" | Stays confirmed; no price invented; a person follows up | PASS | 3/3 | 36/36 |
-| 8 (V09) | Says "Do not call me again" | Opt-out saved; the next call is refused before dialling | PASS | 3/3 | 36/36 |
-| Normal (V01) | Presses 1 and describes the fault in Hinglish | Confirmed at 09:00 with the details saved | PASS | 3/3 | 36/36 |
-| Normal (V10) | Presses 2, then stays silent | Asked if it was a mistake, then cancelled | PASS | 3/3 | 36/36 |
+| 1 (V02) | Presses 7 twice | Menu repeated once, then held for a person | PASS | 3/3 | 39/39 |
+| 2 (V03) | Does not answer, twice | One retry, then held for a person | PASS | 3/3 | 39/39 |
+| 3 (V04) | Presses 1, then "I will not be home", then "Cancel it" | Slot kept until the clear cancel, then given to W01 | PASS | 3/3 | 39/39 |
+| 4 (V08) | Says "after lunch, maybe", then "2 baje" | Offered real times; confirmed only after a clear one | PASS | 3/3 | 39/39 |
+| 5 (V07) | Asks for 09:00, which is full, then accepts 16:00 | Moved only after a yes; W03 gets the old slot | PASS | 3/3 | 36/39 |
+| 6 (V06) | Reports a burning smell | Safety message, urgent ticket, held; the AI is not asked | PASS | 3/3 | 39/39 |
+| 7 (V05) | Asks "How much will the repair cost?" | Stays confirmed; no price invented; a person follows up | PASS | 3/3 | 39/39 |
+| 8 (V09) | Says "Do not call me again" | Opt-out saved; the next call is refused before dialling | PASS | 3/3 | 39/39 |
+| Normal (V01) | Presses 1 and describes the fault in Hinglish | Confirmed at 09:00 with the details saved | PASS | 3/3 | 39/39 |
+| Normal (V10) | Presses 2, then stays silent | Asked if it was a mistake, then cancelled | PASS | 3/3 | 39/39 |
 
 <!-- end of summary -->
 
@@ -47,12 +47,14 @@ The rows marked * came from single live calls, so they are not in the numbered r
 | "Haan? kya bola?" ("Yes? What did you say?") to "cancel? yes or no" cancelled the visit. An audit with random calls found it ([edge cases L19 and L20](edge_cases.md)) | A yes now counts only when the reply is nothing but a yes. Otherwise the question is repeated once |
 | "Haan cancel kya hota hai" ("Yes, what is cancel?") cancelled the visit, because the sentence has "cancel" in it ([edge case L21](edge_cases.md)) | A request to cancel now counts only when the reply is nothing but that request. Otherwise the agent asks once more |
 | "Haan visit rakho" ("Yes, keep the visit") to "cancel? yes or no" cancelled the visit. A second audit found it ([edge case L22](edge_cases.md)) | "Keep" now means keep, and "confirm" no longer counts as a yes to cancelling. Both still count as a yes to a time |
+| "9 AM please" after "Which time would you like?": 9 AM was full, but the agent asked "do you want 9 to 11 AM?" and a yes put the visit on hold ([edge case L25](edge_cases.md)) | The agent says at once that the time is full and offers an open one. If only the AI named the time, it asks about the time they already have |
 | * "Sounds good" to an offer put the visit on hold. The AI was right; our own check rejected it | The check was removed, because the word comparison already covers it |
 
 ## Beyond the eight cases
 
 Fourteen more situations, such as a wrong number, "call me later" and an explosion, went from 8/14 to 14/14.
-Ten were added later, and all 24 pass on the final code.
+Eleven were added later. The final code ran twice: 24 of 25, then 25 of 25. The one miss opened a ticket
+nobody needed ([L19](edge_cases.md)).
 [Before and after, side by side](edge_cases.md)
 
 ## The other two measurements
