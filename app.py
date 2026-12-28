@@ -8,9 +8,9 @@ import uuid
 
 import streamlit as st
 
-from shramii import config, day, runner, seed, views
+from shramii import config, day, runner, seed, views, voice, voice_desk
 from shramii import page_parts as parts
-from shramii.labels import ACTIONS, CALL_REFUSED, HINTS, KEYS, SLIP, STATUS
+from shramii.labels import ACTIONS, CALL_IN, CALL_REFUSED, HINTS, KEYS, SLIP, STATUS
 
 SECTIONS = {"Call simulator": ":material/call:", "Schedule": ":material/calendar_month:", "Human review": ":material/person:",
             "Evaluation": ":material/fact_check:"}
@@ -19,7 +19,7 @@ AGENT, CUSTOMER, WARN = ":material/support_agent:", ":material/person:", ":mater
 
 def attempt(action, *args):
     """Run one action. A failure becomes one plain sentence. Messages about the last action are out of date now."""
-    for message in ("problem", "notice", "resolved"):
+    for message in ("problem", "notice", "resolved", "voice_note"):
         st.session_state.pop(message, None)
     try:
         return action(*args)
@@ -34,7 +34,7 @@ def fresh_start(action) -> dict | None:
     """Run an action that reloads the demo, and forget everything the page showed before."""
     result = attempt(action)
     if result:
-        for key in ("call", "resolved", "refused", "evidence", "notice", "last_grid"):
+        for key in ("call", "resolved", "refused", "evidence", "notice", "last_grid", "to_say"):
             st.session_state.pop(key, None)
     return result
 
@@ -65,7 +65,8 @@ def answer(name: str | None):
 
 def start_call(visit_id: str):
     st.session_state.pop("refused", None)
-    call = attempt(runner.start_call, visit_id)
+    chosen = st.session_state.get("language", "saved")
+    call = attempt(runner.start_call, visit_id, None, None, None if chosen == "saved" else chosen)
     if call and call["status"] in CALL_REFUSED:
         st.session_state["refused"] = (visit_id, CALL_REFUSED[call["status"]])
         if call["status"] == "out_of_date":
@@ -73,6 +74,8 @@ def start_call(visit_id: str):
         st.session_state.pop("call", None)
     elif call:
         st.session_state["call"] = call
+        said = views.conversation(call["thread_id"])  # an open call goes on from its last reply
+        voice_desk.will_say(*((voice.reply_parts, said[-1]["outcome"]) if said else (voice.opening_parts, call["agent_says"])))
 
 
 def send(thread_id: str, event_id: str, kind: str, value: str | None = None):
@@ -89,6 +92,8 @@ def send(thread_id: str, event_id: str, kind: str, value: str | None = None):
         open_now = turn.get("call_open", False)
         st.session_state["call"] = {**st.session_state["call"], "status": "waiting" if open_now else "ended",
                                     "next_event_id": turn.get("next_event_id", event_id)}
+        if turn["status"] == "ok" and turn["agent_reply"]:
+            voice_desk.will_say(voice.reply_parts, turn["outcome"])
 
 
 def resolve(ticket: dict, action: str, event_id: str):
@@ -139,10 +144,12 @@ def draw_last_turn(turn: dict):
         st.json({"ai_reply": turn["extracted"], "outcome": outcome})
 
 
-def draw_controls(call: dict, question: str):
-    """The customer's side of the call: keys, silence, or free text."""
+def draw_controls(call: dict, last: dict):
+    """The customer's side of the call: the microphone when voice is on, keys, silence, or free text."""
+    question = last.get("pending", "menu")
     event_id = call["next_event_id"]
     common = (call["thread_id"], event_id)
+    voice_desk.microphone(*common, question, last.get("check"), send)
     with st.container(key="keypad", horizontal=True, gap="small"):
         for key, label in KEYS.items():
             st.button(label, on_click=send, args=(*common, "key", key), key=f"key {key} {event_id}")
@@ -161,22 +168,27 @@ def call_simulator(today: dict):
     visits, call = views.visits_to_call(), st.session_state.get("call")
     turns = views.conversation(call["thread_id"]) if call else []
     left, right = st.columns([9, 11], gap="small")
+    player = None
     with left.container(key="panel_call"):
+        visit_id = st.selectbox("Visit to call", list(visits), format_func=lambda v: f"{v}, {visits[v]['name']}", key="visit")
         with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
-            visit_id = st.selectbox("Visit to call", list(visits), format_func=lambda v: f"{v}, {visits[v]['name']}", key="visit")
+            st.selectbox("Customer's language", list(CALL_IN), format_func=CALL_IN.get, key="language")
             st.button("Start call", icon=":material/call:", on_click=start_call, args=(visit_id,), key="start",
                       type="secondary" if call and call["status"] == "waiting" else "primary")
         now = visits[visit_id]
-        st.caption(f"{visit_id} now: {STATUS[now['status']]}" + (f", {now['window']}" if now["window"] else ", no slot"))
+        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+            st.caption(f"{visit_id} now: {STATUS[now['status']]}" + (f", {now['window']}" if now["window"] else ", no slot"))
+            st.toggle("Voice", key="voice", help="Speak as the customer, and hear the agent. Typing and the keys still work.")
         about, why = st.session_state.get("refused", (None, ""))
         if about == visit_id:
             st.warning(why, icon=WARN)
         if call:
             st.header(f"Call with {call['visit_id']}, attempt {call['attempt']}", anchor=False)
-            with st.container(key="transcript", height=380, autoscroll=True):
+            with st.container(key="transcript", height=260 if voice_desk.is_on() else 380, autoscroll=True):
                 draw_conversation(turns, call["agent_says"])
+            player = st.empty()
             if call["status"] == "waiting":
-                draw_controls(call, turns[-1]["outcome"]["pending"] if turns else "menu")
+                draw_controls(call, turns[-1]["outcome"] if turns else {})
             else:
                 st.info("The call has ended. Pick a visit to call next.")
         else:
@@ -188,6 +200,8 @@ def call_simulator(today: dict):
         draw_board(today, chosen=call["visit_id"] if talking else visit_id, talking=talking)
         if turns:
             draw_last_turn(turns[-1])
+    if player:
+        voice_desk.play_reply(player)  # last, so the words and the board are on the screen before the sound is made
 
 
 def schedule(today: dict):
@@ -316,8 +330,9 @@ def main():
                        initial_sidebar_state="locked")
     st.html(config.ROOT / "shramii" / "dashboard.css")
     st.session_state.setdefault("section", next(iter(SECTIONS)))
-    if "visit" in st.session_state:
-        st.session_state["visit"] = st.session_state["visit"]  # keep the choice while another section is open
+    for choice in ("visit", "language", "voice"):
+        if choice in st.session_state:
+            st.session_state[choice] = st.session_state[choice]  # keep it while another section is open
     today, queue, down = None, [], None
     try:
         today, queue = views.overview(), views.review_queue()
