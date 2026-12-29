@@ -23,7 +23,7 @@ More pictures: [schedule](docs/screens/2-schedule.png), [human review](docs/scre
 | LangGraph | [graph.py](shramii/graph.py) |
 | LangChain | [extraction.py](shramii/extraction.py), [llm.py](shramii/llm.py) and [rag.py](shramii/rag.py) |
 | RAG (search before answering) | [rag.py](shramii/rag.py), over the entries in [faq.json](data/faq.json) |
-| LangSmith traces, one good and one failed | Link added before submission |
+| LangSmith traces, one good and one failed | [A good call, V07](https://aws.smith.langchain.com/public/d798c230-08b6-44d0-8b7d-0d7405f080a8/r/01a2bfd2-7825-7670-bc2b-1eae0aa6fb2f?start_time=2026-12-29T03%3A22%3A51.301445Z) and [a failed one, V01 with an injected timeout](https://aws.smith.langchain.com/public/ce633421-fdce-4904-bd44-292a61911f52/r/01a2bfd2-8a4b-7708-be78-27b3969f130b?start_time=2026-12-29T03%3A22%3A55.947328Z) |
 | PostgreSQL schema and schedule query | [databases.md](docs/databases.md), sections 1 and 2; the schema is also in [schema.sql](sql/schema.sql) |
 | MongoDB document and query | [databases.md](docs/databases.md), sections 3 and 4 |
 | No double booking | [How it is prevented](#how-double-booking-is-prevented), in [store.py](shramii/store.py) and tested in [test_cases.py](tests/test_cases.py) |
