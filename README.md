@@ -30,7 +30,7 @@ More pictures: [schedule](docs/screens/2-schedule.png), [human review](docs/scre
 | Results for the 8 cases | [results.md](docs/results.md) |
 | 10 JSONL samples for fine-tuning | [finetune.jsonl](data/finetune.jsonl). They are examples only; no model was trained |
 | Flow diagram | [Picture](docs/flow/flow-diagram.png) and [PDF](docs/flow/flow-diagram.pdf) |
-| Demo video | Link added before submission |
+| Demo video | https://youtu.be/UcsZoEV8j6A |
 
 ## Quick start
 
